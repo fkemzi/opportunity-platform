@@ -241,10 +241,10 @@ CREATE TABLE IF NOT EXISTS `reviews` (
 -- ----------------------------
 CREATE TABLE IF NOT EXISTS `operation_logs` (
   `id` VARCHAR(36) PRIMARY KEY,
-  `entity_type` VARCHAR(50) NOT NULL COMMENT '实体类型',
-  `entity_id` VARCHAR(36) NOT NULL COMMENT '实体ID',
+  `entity_type` VARCHAR(50) COMMENT '实体类型',
+  `entity_id` VARCHAR(36) COMMENT '实体ID',
   `operation` VARCHAR(20) NOT NULL COMMENT '操作类型',
-  `field_name` VARCHAR(50) COMMENT '变更字段',
+  `field_name` VARCHAR(200) COMMENT '目标名称/变更字段',
   `old_value` TEXT COMMENT '旧值',
   `new_value` TEXT COMMENT '新值',
   `operator_id` VARCHAR(36) COMMENT '操作人',
@@ -607,7 +607,164 @@ CREATE TABLE IF NOT EXISTS `risk_scan_logs` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='风险扫描执行日志表';
 
 -- ----------------------------
--- 25. 默认判定规则（按规则名称判重，重复执行 init.sql 不会重复插入）
+-- 25. 商机回收站表（关闭/输单时写入独立快照，见 server/src/routes/opportunity.js）
+-- ----------------------------
+CREATE TABLE IF NOT EXISTS `opportunity_recycle_bin` (
+  `id` VARCHAR(36) PRIMARY KEY,
+  `opportunity_id` VARCHAR(36) NOT NULL COMMENT '原商机ID',
+  `name` VARCHAR(200) NOT NULL COMMENT '商机名称（关闭时快照）',
+  `customer_name` VARCHAR(200) COMMENT '客户名称',
+  `owner_name` VARCHAR(100) COMMENT '负责人',
+  `type` VARCHAR(20) DEFAULT 'key' COMMENT '商机类型 key/normal',
+  `close_reason` TEXT COMMENT '关闭/输单原因',
+  `closed_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '关闭时间',
+  `closed_by` VARCHAR(36) COMMENT '操作人ID',
+  `closed_by_name` VARCHAR(100) COMMENT '操作人姓名',
+  `snapshot` JSON NOT NULL COMMENT '商机完整数据快照',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY `uk_opportunity_id` (`opportunity_id`),
+  INDEX `idx_type` (`type`),
+  INDEX `idx_closed_at` (`closed_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='商机回收站表';
+
+-- ----------------------------
+-- 26. 赢单商机表（阶段为赢单时写入独立快照，见 server/src/routes/opportunity.js）
+-- ----------------------------
+CREATE TABLE IF NOT EXISTS `opportunity_won` (
+  `id` VARCHAR(36) PRIMARY KEY,
+  `opportunity_id` VARCHAR(36) NOT NULL COMMENT '原商机ID',
+  `name` VARCHAR(200) NOT NULL COMMENT '商机名称（赢单时快照）',
+  `customer_name` VARCHAR(200) COMMENT '客户名称',
+  `owner_name` VARCHAR(100) COMMENT '负责人',
+  `type` VARCHAR(20) DEFAULT 'key' COMMENT '商机类型 key/normal',
+  `won_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '赢单时间',
+  `snapshot` JSON NOT NULL COMMENT '商机完整数据快照',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY `uk_opportunity_id` (`opportunity_id`),
+  INDEX `idx_type` (`type`),
+  INDEX `idx_won_at` (`won_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='赢单商机表';
+
+-- ----------------------------
+-- 27. 导入批次表（对应模型 ImportBatch）
+-- ----------------------------
+CREATE TABLE IF NOT EXISTS `import_batches` (
+  `id` VARCHAR(36) PRIMARY KEY,
+  `batch_name` VARCHAR(200) NOT NULL COMMENT '批次名称',
+  `total_count` INT DEFAULT 0 COMMENT '导入总条数',
+  `success_count` INT DEFAULT 0 COMMENT '成功导入条数',
+  `duplicate_count` INT DEFAULT 0 COMMENT '去重过滤条数',
+  `key_duplicate_count` INT DEFAULT 0 COMMENT '已在重点商机中的条数',
+  `file_name` VARCHAR(500) COMMENT '原始文件名',
+  `file_path` VARCHAR(500) COMMENT '备份文件路径',
+  `status` ENUM('importing', 'completed', 'cancelled') DEFAULT 'importing' COMMENT '批次状态',
+  `imported_by` VARCHAR(36) COMMENT '导入人 UUID',
+  `imported_at` DATETIME COMMENT '导入时间',
+  `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='导入批次表';
+
+-- ----------------------------
+-- 28. 复核商机表（导入/自动升级的待复核商机，对应模型 ReviewOpportunity）
+-- 说明：列按 models/index.js 中 ReviewOpportunity 全量对齐（含 V2.0 补全字段与 review_type）
+-- ----------------------------
+CREATE TABLE IF NOT EXISTS `review_opportunities` (
+  `id` VARCHAR(36) PRIMARY KEY,
+  `batch_id` VARCHAR(36) NOT NULL COMMENT '所属批次ID',
+  `name` VARCHAR(200) NOT NULL COMMENT '商机名称',
+  `customer_name` VARCHAR(200) COMMENT '客户名称',
+  `region` VARCHAR(100) COMMENT '大区',
+  `province` VARCHAR(100) COMMENT '省份',
+  `city` VARCHAR(50) COMMENT '城市',
+  `predicted_amount` DECIMAL(15,2) DEFAULT 0 COMMENT '预测金额',
+  `profit` DECIMAL(15,2) DEFAULT 0 COMMENT '毛利',
+  `project_total_profit` DECIMAL(15,2) DEFAULT 0 COMMENT '项目总毛利',
+  `products` VARCHAR(500) COMMENT '关联产品',
+  `product_type` VARCHAR(100) COMMENT '产品类型',
+  `stage` VARCHAR(50) COMMENT '项目阶段',
+  `level` VARCHAR(50) COMMENT '项目级别',
+  `owner_name` VARCHAR(100) COMMENT '负责人',
+  `presales_owner` VARCHAR(100) COMMENT '主责售前',
+  `expected_close_date` VARCHAR(20) COMMENT '预计签单日期',
+  `expected_sign_date` VARCHAR(20) COMMENT '预计签约日期',
+  `solution_manager` VARCHAR(100) COMMENT '解决方案经理',
+  `competitors` VARCHAR(500) COMMENT '竞争对手',
+  `current_progress` TEXT COMMENT '当前进展',
+  `next_plan` TEXT COMMENT '下一步计划',
+  `risks` TEXT COMMENT '风险与阻碍',
+  `project_risk` VARCHAR(50) COMMENT '项目风险',
+  `requirement_scenario` TEXT COMMENT '需求场景',
+  `customer_type` VARCHAR(50) COMMENT '客户类型',
+  `customer_level` VARCHAR(20) COMMENT '客户级别',
+  `company_category` VARCHAR(50) COMMENT '单位类别',
+  `level1_industry` VARCHAR(50) COMMENT '一级行业',
+  `opportunity_source` VARCHAR(50) COMMENT '商机来源',
+  `department` VARCHAR(50) COMMENT '部门',
+  `opportunity_date` VARCHAR(20) COMMENT '商机日期',
+  `crm_follow_date` VARCHAR(20) COMMENT 'CRM 跟进日期',
+  `receive_confidence` VARCHAR(20) COMMENT '回款把握',
+  `contract_confidence` VARCHAR(20) COMMENT '签约把握',
+  `operator_project_type` VARCHAR(50) COMMENT '运营商项目类型',
+  `is_big_deal` TINYINT DEFAULT 0 COMMENT '是否大单 0:否 1:是',
+  `big_deal_stage` VARCHAR(50) COMMENT '大单阶段',
+  `contract_path` VARCHAR(200) COMMENT '合同路径',
+  `l1l2` VARCHAR(10) COMMENT 'L1/L2 分类',
+  `crm_id` INT COMMENT 'CRM 系统ID',
+  `opportunity_code` VARCHAR(100) COMMENT '商机编号',
+  `district` VARCHAR(50) COMMENT '区县',
+  `final_user` VARCHAR(200) COMMENT '最终用户',
+  `shared_person` VARCHAR(200) COMMENT '共享人员',
+  `big_deal_progress` TEXT COMMENT '大单进展',
+  `budget_approved` VARCHAR(20) COMMENT '预算是否批复',
+  `customer_won` TINYINT DEFAULT 0 COMMENT '客户是否已中标 0:否 1:是',
+  `is_contracted` TINYINT DEFAULT 0 COMMENT '是否已签约 0:否 1:是',
+  `is_pure_cooperation` TINYINT DEFAULT 0 COMMENT '是否纯合作 0:否 1:是',
+  `opportunity_provider` VARCHAR(100) COMMENT '商机提供方',
+  `current_support` VARCHAR(20) COMMENT '当前支撑情况',
+  `org_category` VARCHAR(50) COMMENT '组织类别',
+  `key_flag` TINYINT DEFAULT 0 COMMENT '是否标记为重点 0:否 1:是',
+  `crm_key_flag` VARCHAR(50) COMMENT 'CRM 重点标识',
+  `key_health` VARCHAR(50) COMMENT '重点健康度',
+  `health_basis` TEXT COMMENT '健康度依据',
+  `key_type` VARCHAR(50) COMMENT '重点类型',
+  `lose_description` TEXT COMMENT '输单说明',
+  `lose_date` VARCHAR(20) COMMENT '输单日期',
+  `create_date` VARCHAR(20) COMMENT '创建日期',
+  `month_value` VARCHAR(10) COMMENT '月份值',
+  `year_value` VARCHAR(10) COMMENT '年份值',
+  `quarter` VARCHAR(10) COMMENT '季度',
+  `unfollowed_days` INT DEFAULT 0 COMMENT '未跟进天数',
+  `crm_status` VARCHAR(50) COMMENT 'CRM 状态',
+  `last_month_stage` VARCHAR(50) COMMENT '上月阶段',
+  `last_quarter_stage` VARCHAR(50) COMMENT '上季度阶段',
+  `customer_stage` VARCHAR(50) COMMENT '客户阶段',
+  `review_type` VARCHAR(20) DEFAULT '待复核' COMMENT '复核类型：待复核/已复核',
+  `review_status` ENUM('pending', 'selected', 'approved', 'rejected') DEFAULT 'pending' COMMENT '复核状态',
+  `reviewer_id` VARCHAR(36) COMMENT '复核人 UUID',
+  `reviewer_name` VARCHAR(100) COMMENT '复核人姓名',
+  `review_notes` TEXT COMMENT '复核备注',
+  `reviewed_at` DATETIME COMMENT '复核时间',
+  `approved_at` DATETIME COMMENT '审批通过时间',
+  `promoted_to_id` VARCHAR(36) COMMENT '写入重点商机后的 ID',
+  `duplicate_hash` VARCHAR(64) COMMENT '全字段 MD5 哈希',
+  `is_duplicate` TINYINT DEFAULT 0 COMMENT '批次内是否重复',
+  `duplicate_in_key` TINYINT DEFAULT 0 COMMENT '是否已在重点商机中',
+  `key_match_id` VARCHAR(36) COMMENT '匹配到的重点商机 ID',
+  `created_by` VARCHAR(36) COMMENT '创建人 UUID',
+  `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX `idx_batch_id` (`batch_id`),
+  INDEX `idx_review_status` (`review_status`),
+  INDEX `idx_duplicate_hash` (`duplicate_hash`),
+  INDEX `idx_promoted_to_id` (`promoted_to_id`),
+  INDEX `idx_batch_status` (`batch_id`, `review_status`),
+  INDEX `idx_hash_batch` (`duplicate_hash`, `batch_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='复核商机表';
+
+-- ----------------------------
+-- 29. 默认判定规则（按规则名称判重，重复执行 init.sql 不会重复插入）
 -- 说明：仅初始化 server/src/routes/risk.js 已实现的风险类型
 -- ----------------------------
 INSERT INTO `key_opportunity_rules` (`name`, `field`, `operator`, `value`, `logic`, `priority`, `enabled`, `remark`)

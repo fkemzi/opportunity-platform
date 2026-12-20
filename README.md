@@ -128,10 +128,10 @@ ADMIN_EMPLOYEE_ID=admin ADMIN_PASSWORD=你的密码 pnpm smoke
 
 ## 数据库脚本
 
-- `database/init.sql`：建库 + 完整表结构（23 张表：用户、商机、进展历史、自定义字段、评论、复核、操作日志、导出任务、级别规则、销售品、待办与跟进、重点商机待办与跟进、AI 报告与 AI 配置、商机升级日志、重点商机判定规则、风险判定规则、商机周快照、重点商机周存档、风险扫描日志），并幂等写入默认判定规则，可重复执行
+- `database/init.sql`：建库 + 完整表结构（27 张表：用户、商机、进展历史、自定义字段、评论、复核、操作日志、导出任务、级别规则、销售品、待办与跟进、重点商机待办与跟进、AI 报告与 AI 配置、商机升级日志、重点商机判定规则、风险判定规则、商机周快照、重点商机周存档、风险扫描日志、商机回收站、赢单商机、导入批次、复核商机），并幂等写入默认判定规则，可重复执行
 - `database/seed.sql`：虚构演示数据（用户、商机、进展历史、评论、评审、自定义字段、级别规则），可重复执行
 - `database/migrate_*.sql`：仅保留旧库升级用的增量脚本（`migrate_add_type_column.sql` → `migrate_l1l2.sql`；新库直接执行 `init.sql` 即可，无需执行）
-- 导入复核批次相关的 `import_batches`、`review_opportunities` 表由应用启动时的迁移逻辑（`server/src/migrations/`）自动创建
+- 回收站、赢单快照、导入批次、复核商机、操作日志这 5 张表在应用启动或路由首次调用时仍会执行 `CREATE TABLE IF NOT EXISTS` 兜底，新库执行 `init.sql` 后即为完整表结构；其中 `operation_logs` 的兜底 DDL 已与 `init.sql` 对齐（`operation VARCHAR(20)` 等字段、索引、排序规则一致）
 
 ## 演示数据与账号
 

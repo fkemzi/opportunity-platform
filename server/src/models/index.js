@@ -346,27 +346,27 @@ export const OperationLog = sequelize.define(
   'OperationLog',
   {
     id: { type: DataTypes.UUID, primaryKey: true },
-    userId: { type: DataTypes.UUID, allowNull: false },
-    userName: { type: DataTypes.STRING(100) },
-    action: {
-      type: DataTypes.ENUM('create', 'update', 'delete', 'restore', 'close', 'login', 'promote'),
-      allowNull: false,
-    },
-    targetType: { type: DataTypes.STRING(50) },
-    targetId: { type: DataTypes.STRING(100) },
-    targetName: { type: DataTypes.STRING(200) },
-    details: { type: DataTypes.TEXT },
-    ipAddress: { type: DataTypes.STRING(50) },
+    entityType: { type: DataTypes.STRING(50), comment: '实体类型' },
+    entityId: { type: DataTypes.STRING(36), comment: '实体ID' },
+    operation: { type: DataTypes.STRING(20), allowNull: false, comment: '操作类型' },
+    fieldName: { type: DataTypes.STRING(200), comment: '目标名称/变更字段' },
+    oldValue: { type: DataTypes.TEXT, comment: '旧值' },
+    newValue: { type: DataTypes.TEXT, comment: '新值' },
+    operatorId: { type: DataTypes.UUID, comment: '操作人' },
+    ipAddress: { type: DataTypes.STRING(50), comment: 'IP地址' },
+    userAgent: { type: DataTypes.STRING(500), comment: '浏览器信息' },
   },
   {
     tableName: 'operation_logs',
     timestamps: true,
+    createdAt: 'created_at',
+    updatedAt: false,
     underscored: true,
   }
 )
 
-User.hasMany(OperationLog, { foreignKey: 'userId', as: 'operationLogs' })
-OperationLog.belongsTo(User, { foreignKey: 'userId', as: 'user' })
+User.hasMany(OperationLog, { foreignKey: 'operatorId', as: 'operationLogs' })
+OperationLog.belongsTo(User, { foreignKey: 'operatorId', as: 'user' })
 
 // 销售品模型
 export const Product = sequelize.define(

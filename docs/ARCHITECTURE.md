@@ -86,7 +86,7 @@
 ### 4.5 周报、快照与看板
 
 - 周报按周汇总商机进展与停滞提醒。
-- `key_archives` 保存每周重点商机快照，用于周对比。
+- `key_opportunity_archives` 保存每周重点商机快照，用于周对比。
 - 看板服务按人员、大区、阶段、月份等维度聚合数量、金额、毛利与占比，并输出洞察提示。
 
 ### 4.6 AI 报告
@@ -106,7 +106,7 @@
 |---|---|---|
 | 每日 09:00 | 停滞检测 | 识别长时间未跟进的商机并提醒 |
 | 每日 09:30 | 风险扫描 | 命中 `risk_rules` 生成风险待办 |
-| 每周日 02:00 | 周快照 | 归档重点商机至 `key_archives` |
+| 每周日 02:00 | 周快照 | 归档重点商机至 `key_opportunity_archives` |
 | 每日 02:00 | 导出文件清理 | 清理过期导出产物 |
 
 所有任务通过 Redis 锁避免多实例或重叠执行；Redis 不可用时直接执行。
@@ -123,11 +123,11 @@
 | 待办 | `todos`、`todo_followups`、`key_todos`、`key_todo_followups` |
 | 导入与复核 | `import_batches`、`review_opportunities` |
 | 规则 | `level_rules`、`risk_rules`、`key_opportunity_rules` |
-| 快照与归档 | `key_opportunity_archives`（重点商机周存档）、`opportunity_snapshots`（早期快照设计，备用）、`risk_scan_logs` |
+| 快照与归档 | `key_opportunity_archives`（重点商机周存档）、`opportunity_snapshots`（早期快照设计，备用）、`opportunity_recycle_bin`（关闭/输单回收站）、`opportunity_won`（赢单快照）、`risk_scan_logs` |
 | AI | `ai_reports`、`ai_settings` |
 | 导出 | `export_tasks` |
 
-> 准确字段定义以 `database/init.sql` 与 `server/src/models/index.js` 为准（`database/migrate_*.sql` 仅为旧库升级脚本）。
+> 准确字段定义以 `database/init.sql` 与 `server/src/models/index.js` 为准（`database/migrate_*.sql` 仅为旧库升级脚本；`operation_logs` 的模型字段与运行时兜底建表语句均已与 `init.sql` 对齐）。
 
 ## 7. 扩展点与已知限制
 

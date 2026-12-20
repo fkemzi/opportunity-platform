@@ -16,19 +16,18 @@ async function ensureTableExists() {
         id VARCHAR(36) PRIMARY KEY,
         entity_type VARCHAR(50),
         entity_id VARCHAR(36),
-        operation VARCHAR(50),
-        field_name VARCHAR(100),
+        operation VARCHAR(20) NOT NULL,
+        field_name VARCHAR(200),
         old_value TEXT,
         new_value TEXT,
         operator_id VARCHAR(36),
         ip_address VARCHAR(50),
         user_agent VARCHAR(500),
-        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-        INDEX idx_operator_id (operator_id),
-        INDEX idx_operation (operation),
-        INDEX idx_entity_type (entity_type),
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        INDEX idx_entity (entity_type, entity_id),
+        INDEX idx_operator (operator_id),
         INDEX idx_created_at (created_at)
-      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     `)
     _tableReady = true
     console.log('Operation logs table ready')
