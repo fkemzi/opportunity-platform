@@ -1,0 +1,26 @@
+# 依赖与构建产物
+node_modules/
+dist/
+*.tsbuildinfo
+
+# 环境变量（仅提交模板）
+.env
+.env.*
+!.env.example
+
+# 运行时产物
+uploads/
+exports/
+import_logs/
+*.log
+*.rdb
+*.tar.gz
+*.timestamp-*.mjs
+.runtime/
+coverage/
+
+# 编辑器 / 系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

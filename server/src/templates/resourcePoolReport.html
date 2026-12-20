@@ -1,0 +1,1017 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>商机大盘分析报告</title>
+<script src="/assets/echarts.min.js"></script>
+<style>
+  :root{--bg:#f0f2f5;--panel:#fff;--line:#e5e7eb;--txt:#1e293b;--txt-2:#64748b;--muted:#94a3b8;--accent:#2563eb;--accent-2:#7c3aed;--good:#16a34a;--warn:#d97706;--bad:#dc2626;--shadow:0 1px 3px rgba(0,0,0,.08),0 4px 16px rgba(0,0,0,.04);--radius:12px}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased;line-height:1.6}
+  .wrap{max-width:1320px;margin:0 auto;padding:28px 24px 56px}
+  header.hero{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;padding:24px 28px;border-radius:var(--radius);background:linear-gradient(135deg,#eff6ff,#f5f3ff 60%,#f0fdf4);border:1px solid var(--line);box-shadow:var(--shadow);position:relative;overflow:hidden}
+  header.hero::after{content:"";position:absolute;inset:0;background:radial-gradient(500px 160px at 80% 0%,rgba(37,99,235,.06),transparent 60%);pointer-events:none}
+  .hero-left .eyebrow{font-size:13px;color:var(--txt-2);letter-spacing:.15em;margin-bottom:6px}
+  .hero-left h1{font-size:32px;line-height:1.2;margin:0 0 6px;color:var(--txt)}
+  .hero-left h1 .accent{color:var(--accent)}
+  .hero-left .meta{color:var(--txt-2);font-size:13px}
+  .hero-right{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+  .badge{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;font-size:13px;font-weight:600}
+  .badge.warn{background:#fef9c3;color:#854d0e;border:1px solid #fde047}
+  .badge.good{background:#dcfce7;color:#166534;border:1px solid #bbf7d0}
+  .badge.crit{background:#fee2e2;color:#991b1b;border:1px solid #fecaca}
+  .dot{width:8px;height:8px;border-radius:50%}
+  .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:18px}
+  .kpi-big{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px 22px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+  .kpi-big::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;border-radius:var(--radius) 0 0 var(--radius)}
+  .kpi-big.bad::before{background:var(--bad)}
+  .kpi-big.warn::before{background:var(--warn)}
+  .kpi-big.good::before{background:var(--good)}
+  .kpi-big .label{font-size:13px;color:var(--txt-2);letter-spacing:.04em;margin-bottom:8px;font-weight:600}
+  .kpi-big .hero-value{font-size:44px;font-weight:800;line-height:1.1;margin-bottom:4px;color:var(--txt)}
+  .kpi-big .hero-value .unit{font-size:18px;color:var(--txt-2);font-weight:600;margin-left:4px}
+  .kpi-big.bad .hero-value{color:var(--bad)}
+  .kpi-big.warn .hero-value{color:var(--warn)}
+  .kpi-big.good .hero-value{color:var(--accent)}
+  .kpi-big .sub-metrics{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}
+  .kpi-big .sub-metrics .m .k{font-size:11px;color:var(--muted);margin-bottom:3px}
+  .kpi-big .sub-metrics .m .v{font-size:16px;font-weight:700;color:var(--txt)}
+  .kpi-big .sub-metrics .m .v.red{color:var(--bad)}
+  .kpi-big .sub-metrics .m .v.green{color:var(--good)}
+  section{margin-top:32px}
+  .section-title{display:flex;align-items:center;gap:10px;margin:0 0 12px}
+  .section-title .num{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#fff;font-size:13px;box-shadow:0 2px 8px rgba(37,99,235,.25)}
+  .section-title h2{font-size:20px;margin:0;color:var(--txt)}
+  .section-title .hint{margin-left:6px;color:var(--txt-2);font-size:12px}
+  .sub-title{display:flex;align-items:center;gap:8px;margin:20px 0 8px;color:var(--txt)}
+  .sub-title .idx{font-size:12px;font-weight:700;color:var(--accent)}
+  .sub-title h3{font-size:15px;margin:0;font-weight:600}
+  .sub-title .q{margin-left:4px;color:var(--txt-2);font-size:12px;font-weight:400}
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+  .grid-3 .chart{height:230px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow)}
+  .card h3.card-title{margin:0 0 2px;font-size:14px;font-weight:600;color:var(--txt)}
+  .card .card-sub{color:var(--txt-2);font-size:12px;margin-bottom:8px}
+  .chart{width:100%;height:340px}.chart-tall{height:400px}.chart-mid{height:300px}
+  .list-table{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
+  .list-table th,.list-table td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;line-height:1.5}
+  .list-table th{color:var(--txt-2);font-weight:600;background:#f8fafc;font-size:12px;white-space:nowrap}
+  .list-table tbody tr:hover td{background:#f0f5ff}
+  .list-table td.num-cell{text-align:right;font-weight:700;color:var(--txt);white-space:nowrap}
+  .list-table td.ellipsis{max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .list-table td.name-wrap{min-width:140px;overflow-wrap:anywhere;white-space:normal}
+  .list-table td.risk-wide{overflow-wrap:anywhere;word-break:break-word}
+  /* 4.2 即将落单：固定布局 + 统一列宽 */
+  #rvClosingTable{table-layout:fixed}
+  #rvClosingTable th:nth-child(1),#rvClosingTable td:nth-child(1){width:44px !important;text-align:center}
+  #rvClosingTable th:nth-child(2),#rvClosingTable td:nth-child(2){width:auto}
+  #rvClosingTable th:nth-child(3),#rvClosingTable td:nth-child(3){width:62px}
+  #rvClosingTable th:nth-child(4),#rvClosingTable td:nth-child(4){width:62px}
+  #rvClosingTable th:nth-child(5),#rvClosingTable td:nth-child(5){width:74px}
+  #rvClosingTable th:nth-child(6),#rvClosingTable td:nth-child(6){width:150px}
+  #rvClosingTable th:nth-child(7),#rvClosingTable td:nth-child(7){width:72px}
+  #rvClosingTable th:nth-child(8),#rvClosingTable td:nth-child(8){width:92px}
+  /* 第3章不活跃商机：固定布局 + 统一列宽（金额提前到商机名称后，商机名称可换行） */
+  #rvInactiveTable{table-layout:fixed}
+  #rvInactiveTable th:nth-child(1),#rvInactiveTable td:nth-child(1){width:44px !important;text-align:center}
+  #rvInactiveTable th:nth-child(2),#rvInactiveTable td:nth-child(2){width:auto}
+  #rvInactiveTable th:nth-child(3),#rvInactiveTable td:nth-child(3){width:72px}
+  #rvInactiveTable th:nth-child(4),#rvInactiveTable td:nth-child(4){width:62px}
+  #rvInactiveTable th:nth-child(5),#rvInactiveTable td:nth-child(5){width:62px}
+  #rvInactiveTable th:nth-child(6),#rvInactiveTable td:nth-child(6){width:74px}
+  #rvInactiveTable th:nth-child(7),#rvInactiveTable td:nth-child(7){width:150px}
+  #rvInactiveTable th:nth-child(8),#rvInactiveTable td:nth-child(8){width:92px}
+  /* 4.3 待跟进清单：与 4.4 存在问题项目一致，商机名称与识别风险按剩余宽度 4:6 自适应 */
+  #rvFollowTable{table-layout:fixed}
+  #rvFollowTable th:nth-child(1),#rvFollowTable td:nth-child(1){width:44px !important;text-align:center}
+  #rvFollowTable th:nth-child(2),#rvFollowTable td:nth-child(2){width:calc((100% - 482px) * 0.4)}
+  #rvFollowTable th:nth-child(3),#rvFollowTable td:nth-child(3){width:62px}
+  #rvFollowTable th:nth-child(4),#rvFollowTable td:nth-child(4){width:62px}
+  #rvFollowTable th:nth-child(5),#rvFollowTable td:nth-child(5){width:150px}
+  #rvFollowTable th:nth-child(6),#rvFollowTable td:nth-child(6){width:72px}
+  #rvFollowTable th:nth-child(7),#rvFollowTable td:nth-child(7){width:92px}
+  #rvFollowTable th:nth-child(8),#rvFollowTable td:nth-child(8){width:calc((100% - 482px) * 0.6)}
+  /* 4.4 表格：固定布局，商机名称与识别风险两列按剩余宽度 4:6 自适应（其余 6 列固定合计 482px） */
+  #rvProblemTable{table-layout:fixed}
+  #rvProblemTable th:nth-child(1),#rvProblemTable td:nth-child(1){width:44px !important;text-align:center}
+  #rvProblemTable th:nth-child(2),#rvProblemTable td:nth-child(2){width:calc((100% - 482px) * 0.4)}
+  #rvProblemTable th:nth-child(3),#rvProblemTable td:nth-child(3){width:62px}
+  #rvProblemTable th:nth-child(4),#rvProblemTable td:nth-child(4){width:62px}
+  #rvProblemTable th:nth-child(5),#rvProblemTable td:nth-child(5){width:150px}
+  #rvProblemTable th:nth-child(6),#rvProblemTable td:nth-child(6){width:72px}
+  #rvProblemTable th:nth-child(7),#rvProblemTable td:nth-child(7){width:92px}
+  #rvProblemTable th:nth-child(8),#rvProblemTable td:nth-child(8){width:calc((100% - 482px) * 0.6)}
+  .region-tag{display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;background:#f5f3ff;color:#5b21b6;border:1px solid #d8b4fe}
+  .stage-tag{display:inline-block;padding:2px 5px;border-radius:4px;font-size:11px;background:#eff6ff;color:#1d4ed8;border:1px solid #93c5fd;white-space:nowrap}
+  .date-overdue{color:var(--bad);font-weight:600}.date-soon{color:var(--warn);font-weight:600}
+  .kpis-4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:18px}
+  .issue-tag{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;background:#fff1f2;color:#be123c;border:1px solid #fecdd3;margin:0 6px 8px 0;font-weight:600}
+  .topic-tag{display:inline-block;padding:3px 12px;border-radius:999px;font-size:12px;background:#eff6ff;color:#1d4ed8;border:1px solid #93c5fd;margin:0 6px 8px 0;font-weight:600}
+  .kpi-big.green::before{background:var(--good)}
+  .kpi-big.green .hero-value{color:var(--good)}
+  .risk-tag{display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:700;margin:0 6px 6px 0}
+  .risk-tag.bad{background:#fee2e2;color:#991b1b;border:1px solid #fecaca}
+  .risk-tag.warn{background:#fef9c3;color:#713f12;border:1px solid #fde047}
+  .overdue-tag{display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:700;background:#fee2e2;color:#991b1b;border:1px solid #fecaca;margin:0 6px 6px 0}
+  .risk-excerpt{font-size:12px;color:#64748b;line-height:1.6;margin-top:4px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .finding{display:flex;gap:10px;padding:11px 14px;margin-bottom:8px;border-radius:10px;border:1px solid var(--line);border-left:3px solid var(--accent);background:#fff;font-size:13px;line-height:1.7;color:var(--txt);align-items:flex-start;box-shadow:0 1px 2px rgba(0,0,0,.03)}
+  .finding:last-child{margin-bottom:0}
+  .finding .dot-mark{flex:none;width:8px;height:8px;border-radius:50%;margin-top:7px}
+  .finding.bad{border-left-color:var(--bad);background:#fef2f2}
+  .finding.warn{border-left-color:var(--warn);background:#fffbeb}
+  .finding.good{border-left-color:var(--good);background:#f0fdf4}
+  .finding.bad .dot-mark{background:var(--bad)}.finding.warn .dot-mark{background:var(--warn)}.finding.good .dot-mark{background:var(--good)}
+  .conclusion-head{display:flex;align-items:center;gap:12px;margin-bottom:12px;padding:12px 14px;border-radius:10px;background:linear-gradient(135deg,#eff6ff,#f5f3ff);border:1px solid #dbeafe}
+  .conclusion-head .c-badge{flex:none;width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#fff;font-size:20px;font-weight:800;box-shadow:0 4px 12px rgba(37,99,235,.28)}
+  .conclusion-head .c-main{font-size:14px;font-weight:700;color:var(--txt);line-height:1.4}
+  .conclusion-head .c-sub{font-size:12px;color:var(--txt-2);margin-top:2px;font-weight:400}
+  .risk-legend{margin-bottom:12px;padding:10px 14px;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:8px;font-size:12px;color:#475569;line-height:1.9}
+  .risk-legend b{color:var(--txt)}
+  .risk-legend .lg{display:inline-block;margin-right:14px;white-space:nowrap}
+  .risk-legend .lg i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px;vertical-align:middle}
+  .risk-legend .lg i.bad{background:var(--bad)}.risk-legend .lg i.warn{background:var(--warn)}.risk-legend .lg i.over{background:#b91c1c}
+  .risk-legend .note{display:block;margin-top:4px;color:#64748b;white-space:normal}
+  .action-item{display:flex;gap:10px;padding:9px 0;border-bottom:1px dashed var(--line);font-size:13px;align-items:flex-start;line-height:1.7}
+  .action-item:last-child{border-bottom:none}
+  .action-item .level{flex:none;padding:1px 8px;border-radius:4px;font-size:11px;font-weight:700}
+  .action-item .level.p0{background:#fee2e2;color:#991b1b;border:1px solid #fecaca}
+  .action-item .level.p1{background:#fef9c3;color:#713f12;border:1px solid #fde047}
+  .action-item .level.p2{background:#eff6ff;color:#1d4ed8;border:1px solid #93c5fd}
+  .risk-item{display:flex;align-items:center;gap:12px;padding:11px 12px;border-bottom:1px dashed var(--line);font-size:13px}
+  .risk-item:last-child{border-bottom:none}
+  .risk-item .risk-amt{font-weight:800;color:var(--bad);white-space:nowrap}
+  .risk-item .risk-info{flex:1;min-width:0}
+  .risk-item .risk-name{font-weight:600;color:var(--txt)}
+  .risk-item .risk-meta{font-size:11px;color:var(--muted);margin-top:2px}
+  .risk-item .risk-days{flex:none;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;background:#fee2e2;color:#991b1b;border:1px solid #fecaca}
+  .insight-item{display:flex;gap:10px;padding:9px 0;border-bottom:1px dashed var(--line);font-size:13px;line-height:1.7;align-items:flex-start}
+  .insight-item:last-child{border-bottom:none}
+  .insight-item .ins-tag{flex:none;min-width:62px;text-align:center;box-sizing:border-box;font-size:11px;font-weight:700;padding:2px 8px;border-radius:4px;background:#eff6ff;color:#1d4ed8;border:1px solid #93c5fd}
+  .insight-item .ins-tag.risk{background:#fee2e2;color:#991b1b;border-color:#fecaca}
+  .insight-item .ins-tag.warn{background:#fef9c3;color:#713f12;border-color:#fde047}
+  .quality-item{display:flex;gap:12px;padding:10px 0;border-bottom:1px dashed var(--line);font-size:13px;align-items:flex-start}
+  .quality-item:last-child{border-bottom:none}
+  .quality-item .q-left{flex:none;width:180px}
+  .quality-item .q-opp{font-weight:700;color:var(--txt);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .quality-item .q-meta{color:var(--muted);font-size:11px;white-space:nowrap;margin-top:2px}
+  .quality-item .q-content{flex:1;color:#475569;line-height:1.7}
+  .work-kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+  .work-kpi{background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:14px 12px;text-align:center}
+  .work-kpi .wv{font-size:30px;font-weight:800;color:var(--accent);line-height:1.1}
+  .work-kpi .wv.green{color:var(--good)}.work-kpi .wv.warn{color:var(--warn)}.work-kpi .wv.bad{color:var(--bad)}
+  .work-kpi .wk{font-size:12px;color:var(--txt-2);margin-top:6px;font-weight:600}
+  .type-legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:4px}
+  .type-legend .tl{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--txt-2)}
+  .type-legend .tl .dot{width:10px;height:10px;border-radius:3px}
+  .rank-item{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px dashed var(--line);font-size:13px}
+  .rank-item:last-child{border-bottom:none}
+  .rank-item .rk{flex:none;width:24px;height:24px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;background:#f1f5f9;color:#475569}
+  .rank-item .rk.top{background:#fef3c7;color:#b45309}
+  .rank-item .rn{flex:none;min-width:72px;font-weight:600;color:var(--txt)}
+  .rank-item .rbar{flex:1;height:14px;background:#f1f5f9;border-radius:7px;overflow:hidden}
+  .rank-item .rbar .fill{height:100%;background:linear-gradient(90deg,#2563eb,#7c3aed);border-radius:7px}
+  .rank-item .rv{flex:none;font-size:12px;color:var(--txt-2);white-space:nowrap}
+  footer{margin-top:40px;color:var(--muted);font-size:12px;text-align:center;padding-top:20px;border-top:1px solid var(--line)}
+  @media(max-width:1100px){.kpis,.kpis-4{grid-template-columns:1fr}.grid-2{grid-template-columns:1fr}.grid-3{grid-template-columns:1fr}.work-kpis{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div class="hero-left">
+      <div class="eyebrow">运营商事业部 · 重点商机管理</div>
+      <h1>重点商机<span class="accent">大盘分析报告</span></h1>
+      <div class="meta" id="heroMeta"></div>
+    </div>
+    <div class="hero-right">
+      <div class="badge" id="heroBadge"></div>
+    </div>
+  </header>
+
+  <div class="kpis">
+    <div class="kpi-big good">
+      <div class="label">重点商机总数</div>
+      <div class="hero-value" id="kpiTotalCount"></div>
+      <div class="sub-metrics">
+        <div class="m"><div class="k">3+ 阶段商机</div><div class="v green" id="kpiStage3Count"></div></div>
+        <div class="m"><div class="k">1-2 阶段商机</div><div class="v" id="kpiStage12Count"></div></div>
+      </div>
+    </div>
+    <div class="kpi-big warn">
+      <div class="label">商机总金额（万元）</div>
+      <div class="hero-value" id="kpiTotalAmount"></div>
+      <div class="sub-metrics">
+        <div class="m"><div class="k">3+ 阶段金额</div><div class="v" id="kpiBigDealAmount"></div></div>
+        <div class="m"><div class="k">不活跃金额</div><div class="v red" id="kpiInactiveAmount"></div></div>
+      </div>
+    </div>
+    <div class="kpi-big bad">
+      <div class="label">不活跃商机</div>
+      <div class="hero-value" id="kpiInactiveCount"></div>
+      <div class="sub-metrics">
+        <div class="m"><div class="k">不活跃率（金额）</div><div class="v red" id="kpiInactiveRate"></div></div>
+        <div class="m"><div class="k">本周新建</div><div class="v green" id="kpiNewBiz"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <section>
+    <div class="section-title"><div class="num">1</div><h2>商机大盘概览</h2><span class="hint">从区域分布、不活跃占比、产能聚焦三维度看整体健康度</span></div>
+    <div class="sub-title"><span class="idx">1.1</span><h3>分区域商机分布 & 不活跃情况</h3><span class="q">金额（万元）/ 不活跃率（%）</span></div>
+    <div class="card"><div id="chartRegionOverview" class="chart chart-tall"></div></div>
+
+    <div class="sub-title"><span class="idx">1.2</span><h3>商机金额梯度 & 百万大单 TOP10</h3></div>
+    <div class="grid-2" style="margin-bottom:14px">
+      <div class="card">
+        <h3 class="card-title">金额梯度分布 · 按大区统计（按数量）</h3>
+        <div class="card-sub" id="tierCountSub"></div>
+        <div id="chartTierCount" class="chart chart-tall" style="height:500px"></div>
+      </div>
+      <div class="card">
+        <h3 class="card-title">金额梯度分布 · 按大区统计（按金额）</h3>
+        <div class="card-sub" id="tierAmountSub"></div>
+        <div id="chartTierAmount" class="chart chart-tall" style="height:500px"></div>
+      </div>
+    </div>
+    <div class="grid-2" style="margin-bottom:14px">
+      <div class="card">
+        <h3 class="card-title">按销售人员 · 数量统计</h3>
+        <div class="card-sub" id="regionCntSub"></div>
+        <div id="chartRegionCnt" class="chart chart-tall" style="height:550px"></div>
+      </div>
+      <div class="card">
+        <h3 class="card-title">按销售人员 · 金额统计</h3>
+        <div class="card-sub" id="regionAmtSub"></div>
+        <div id="chartRegionAmt" class="chart chart-tall" style="height:550px"></div>
+      </div>
+    </div>
+    <div class="grid-2" style="margin-bottom:14px">
+      <div class="card">
+        <h3 class="card-title">按解决方案经理 · 数量统计</h3>
+        <div class="card-sub" id="solutionCntSub"></div>
+        <div id="chartSolutionCnt" class="chart chart-tall" style="height:500px"></div>
+      </div>
+      <div class="card">
+        <h3 class="card-title">按解决方案经理 · 金额统计</h3>
+        <div class="card-sub" id="solutionAmtSub"></div>
+        <div id="chartSolutionAmt" class="chart chart-tall" style="height:500px"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3 class="card-title">百万大单 TOP10（3+ 阶段商机）</h3>
+      <div class="card-sub">仅展示 3+ 阶段百万级重点商机</div>
+      <div style="overflow-x:auto">
+        <table class="list-table" id="top10Table">
+          <thead><tr><th style="width:5%">序号</th><th style="width:26%">商机名称</th><th class="num-cell">金额(万)</th><th>销售</th><th>售前</th><th>区域</th><th>阶段</th><th style="text-align:center">未跟进天数</th><th>备注</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="sub-title"><span class="idx">1.3</span><h3>产能聚焦 · 区域 3+ 浓度</h3><span class="q">高阶段商机占比越高，转化效率越好</span></div>
+    <div class="card">
+      <div class="card-sub" id="focusSub"></div>
+      <div id="chartFocus" class="chart chart-tall"></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-title"><div class="num">2</div><h2>商机阶段分布</h2><span class="hint">当前各阶段商机数量与金额</span></div>
+    <div class="card">
+      <h3 class="card-title">阶段分布表</h3>
+      <div class="card-sub">当前存活重点商机的阶段分布</div>
+      <div style="overflow-x:auto">
+        <table class="list-table" id="stageFlowTable" style="min-width:600px">
+          <thead><tr><th>阶段</th><th style="text-align:center">数量</th><th style="text-align:center">金额(万)</th><th style="text-align:center">占比(%)</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-title"><div class="num">3</div><h2>不活跃商机</h2><span class="hint">超 30 天未跟进重点商机 · <span id="rvInactiveCount"></span></span></div>
+    <div class="card"><div style="overflow-x:auto"><table class="list-table" id="rvInactiveTable"></table></div></div>
+  </section>
+
+  <section>
+    <div class="section-title"><div class="num">4</div><h2>重点商机Review</h2><span class="hint">按跟进状态与跟进内容分类、识别落单、风险</span></div>
+
+    <!-- 4.1 商机状态分类 -->
+    <div class="sub-title"><span class="idx">4.1</span><h3>商机状态分类</h3><span class="q">对全部重点商机按正常跟进、即将落单、需要跟进、存在问题分类</span></div>
+    <div class="kpis-4" style="margin-top:0">
+      <div class="kpi-big green">
+        <div class="label">正常跟进</div>
+        <div class="hero-value" id="rvCardNormal"></div>
+        <div class="sub-metrics">
+          <div class="m"><div class="k">金额合计（万元）</div><div class="v" id="rvCardNormalAmt"></div></div>
+          <div class="m"><div class="k">数量占比</div><div class="v green" id="rvCardNormalPct"></div></div>
+        </div>
+      </div>
+      <div class="kpi-big good">
+        <div class="label">即将落单</div>
+        <div class="hero-value" id="rvCardClosing"></div>
+        <div class="sub-metrics">
+          <div class="m"><div class="k">金额合计（万元）</div><div class="v" id="rvCardClosingAmt"></div></div>
+          <div class="m"><div class="k">数量占比</div><div class="v" id="rvCardClosingPct"></div></div>
+        </div>
+      </div>
+      <div class="kpi-big warn">
+        <div class="label">需要跟进</div>
+        <div class="hero-value" id="rvCardFollow"></div>
+        <div class="sub-metrics">
+          <div class="m"><div class="k">金额合计（万元）</div><div class="v" id="rvCardFollowAmt"></div></div>
+          <div class="m"><div class="k">数量占比</div><div class="v" id="rvCardFollowPct"></div></div>
+        </div>
+      </div>
+      <div class="kpi-big bad">
+        <div class="label">存在问题</div>
+        <div class="hero-value" id="rvCardProblem"></div>
+        <div class="sub-metrics">
+          <div class="m"><div class="k">金额合计（万元）</div><div class="v red" id="rvCardProblemAmt"></div></div>
+          <div class="m"><div class="k">数量占比</div><div class="v red" id="rvCardProblemPct"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2" style="margin-top:16px">
+      <div class="card">
+        <h3 class="card-title">分类占比</h3>
+        <div class="card-sub" id="reviewPieSub"></div>
+        <div class="chart chart-mid" id="reviewPie"></div>
+      </div>
+      <div class="card">
+        <h3 class="card-title">分析结论</h3>
+        <div class="card-sub">综合分类结果与跟进内容，总结关键结论</div>
+        <div id="reviewInsightHead"></div>
+        <div id="reviewInsights"></div>
+      </div>
+    </div>
+
+    <!-- 4.2 即将落单项目 -->
+    <div class="sub-title"><span class="idx">4.2</span><h3>即将落单项目</h3><span class="q" id="rvClosingCount"></span></div>
+    <div class="card"><div style="overflow-x:auto"><table class="list-table" id="rvClosingTable"></table></div></div>
+
+    <!-- 4.3 待跟进清单（进度延期 / 决策观望） -->
+    <div class="sub-title"><span class="idx">4.3</span><h3>需要跟进项目</h3><span class="q" id="rvFollowCount"></span></div>
+    <div class="card">
+      <div class="risk-legend">
+        <b>识别依据（基于商机最新跟进记录关键词自动判定）</b><br>
+        <span class="lg"><i class="bad"></i>进度延期：暂无进展 / 暂无有效进展 / 暂停 / 搁置 / 停滞 / 延期</span>
+        <span class="lg"><i class="warn"></i>决策观望：犹豫 / 观望 / 没反馈</span>
+        <span class="note">筛选口径：全量展示进度延期与决策观望两类风险信号，若同时命中 4.4 风险则优先归入 4.4 存在问题项目</span>
+      </div>
+      <div style="overflow-x:hidden"><table class="list-table" id="rvFollowTable"></table></div>
+    </div>
+
+    <!-- 4.4 存在问题项目 -->
+    <div class="sub-title"><span class="idx">4.4</span><h3>存在问题项目</h3><span class="q" id="rvProblemCount"></span></div>
+    <div class="card">
+      <div class="risk-legend">
+        <b>风险识别依据（基于商机最新跟进记录关键词自动判定）</b><br>
+        <span class="lg"><i class="bad"></i>预算资金：预算不足 / 没有预算 / 回款 / 国债</span>
+        <span class="lg"><i class="bad"></i>流失风险：丢单 / 终止 / 取消</span>
+        <span class="lg"><i class="warn"></i>竞争压力：竞品 / 对手 / 友商</span>
+        <span class="lg"><i class="warn"></i>技术方案：方案不满足 / 测试失败</span>
+        <span class="lg"><i class="over"></i>签约超期：预计签约日期显著超期（&gt;30 天）</span>
+        <span class="note">筛选口径：全量展示预算资金、流失风险、竞争压力、技术方案四类风险及签约超期，不再设金额与严重度门槛</span>
+      </div>
+      <div style="overflow-x:hidden"><table class="list-table" id="rvProblemTable"></table></div>
+    </div>
+  </section>
+
+  <footer>数据来源：重点商机运营管理平台 · 实时数据快照 · 生成时间：<span id="genTime"></span> · 平台自动生成</footer>
+</div>
+
+<script>
+const DATA = __DATA_PLACEHOLDER__;
+</script>
+<script>
+// ECharts light theme palette
+var palette={txt:'#1e293b',txt2:'#64748b',muted:'#94a3b8',line:'#e5e7eb',accent:'#2563eb',accent2:'#7c3aed',good:'#16a34a',warn:'#d97706',bad:'#dc2626',series:['#a5d8ff','#d0bfff','#b2f2bb','#ffd8a8','#ffc9c9','#99e9f2','#d8b4fe','#ffe066']};
+var baseGrid={left:56,right:24,top:48,bottom:46,containLabel:true};
+var baseTooltip={trigger:'axis',backgroundColor:'rgba(255,255,255,0.96)',borderColor:'#e5e7eb',textStyle:{color:'#1e293b'},axisPointer:{type:'shadow',shadowStyle:{color:'rgba(37,99,235,0.06)'}},extraCssText:'box-shadow:0 4px 12px rgba(0,0,0,.08)'};
+var fmt=function(n){return (n||0).toLocaleString()};
+
+(function renderMeta(){
+  document.getElementById('heroMeta').textContent = '数据快照：' + DATA.meta.snapshotDate;
+  document.getElementById('genTime').textContent = new Date().toLocaleString('zh-CN');
+  var inactiveRate = parseFloat(DATA.overview.inactiveRate);
+  var bad = document.getElementById('heroBadge');
+  if(inactiveRate > 10){
+    bad.className = 'badge crit';
+    bad.innerHTML = '<span class="dot" style="background:#dc2626"></span> 健康度：不活跃率偏高，需关注';
+  } else if(inactiveRate > 5){
+    bad.className = 'badge warn';
+    bad.innerHTML = '<span class="dot" style="background:#d97706"></span> 健康度：总体良好，部分商机需跟进';
+  } else {
+    bad.className = 'badge good';
+    bad.innerHTML = '<span class="dot" style="background:#16a34a"></span> 健康度：良好';
+  }
+})();
+
+(function renderKPIs(){
+  var o = DATA.overview;
+  document.getElementById('kpiTotalCount').innerHTML = o.totalCount + '<span class="unit">个</span>';
+  document.getElementById('kpiStage3Count').textContent = o.stage3plusCount + ' 个 · ' + Number(o.stage3plusAmount).toFixed(2) + ' 万';
+  document.getElementById('kpiStage12Count').textContent = Number(o.stage12Amount).toFixed(2) + ' 万';
+  document.getElementById('kpiTotalAmount').innerHTML = Number(o.totalAmount).toFixed(2) + '<span class="unit">万</span>';
+  document.getElementById('kpiBigDealAmount').textContent = Number(o.stage3plusAmount).toFixed(2) + ' 万';
+  document.getElementById('kpiInactiveAmount').textContent = Number(o.inactiveAmount).toFixed(2) + ' 万';
+  document.getElementById('kpiInactiveCount').innerHTML = o.inactiveCount + '<span class="unit">个</span>';
+  document.getElementById('kpiInactiveRate').textContent = o.inactiveRate + '%';
+  document.getElementById('kpiNewBiz').textContent = DATA.newBiz.total + ' 个';
+})();
+
+(function renderRegionOverview(){
+  var list = DATA.regionBreakdown;
+  var sorted = list.slice().sort(function(a,b){return b.totalAmount-a.totalAmount});
+  echarts.init(document.getElementById('chartRegionOverview')).setOption({
+    tooltip:extend({},baseTooltip,{formatter:function(ps){
+      var d = sorted[ps[0].dataIndex];
+      return '<b>' + d.region + '</b><br/>商机总数：' + d.count + ' 个<br/>总金额：' + d.totalAmount + ' 万<br/>3+ 阶段：' + d.stage3plusCount + ' 个 / ' + d.stage3plusAmount + ' 万<br/>不活跃率：' + d.inactiveRate + '%<br/>百万大单：' + d.bigDealCount + ' 个';
+    }}),
+    legend:{data:['总金额','3+ 阶段金额','不活跃率(%)'],textStyle:{color:palette.txt2},top:0},
+    grid:extend({},baseGrid,{top:52,right:60,bottom:52}),
+    xAxis:{type:'category',data:sorted.map(function(d){return d.region}),axisLine:{lineStyle:{color:palette.line}},axisTick:{alignWithLabel:true},axisLabel:{color:palette.txt,fontSize:12,fontWeight:600,rotate:20,margin:12}},
+    yAxis:[{type:'value',name:'万元',nameTextStyle:{color:palette.txt2},splitLine:{lineStyle:{color:palette.line}},axisLabel:{color:palette.txt2}},{type:'value',name:'不活跃率%',max:100,splitLine:{show:false},axisLabel:{color:palette.txt2,formatter:'{value}%'}}],
+    series:[
+      {name:'总金额',type:'bar',data:sorted.map(function(d){return d.totalAmount}),itemStyle:{color:'#93c5fd',borderRadius:[6,6,0,0]},emphasis:{itemStyle:{color:'#2563eb'}},label:{show:true,position:'top',color:palette.txt2,fontSize:11,formatter:function(p){return p.value+'万'}}},
+      {name:'3+ 阶段金额',type:'bar',data:sorted.map(function(d){return d.stage3plusAmount}),itemStyle:{color:'#7c3aed',borderRadius:[6,6,0,0]},label:{show:true,position:'top',color:'#7c3aed',fontSize:11,fontWeight:700,formatter:function(p){return p.value+'万'}}},
+      {name:'不活跃率(%)',type:'line',yAxisIndex:1,smooth:true,symbol:'circle',symbolSize:8,data:sorted.map(function(d){return +d.inactiveRate}),lineStyle:{color:'#dc2626',width:2},itemStyle:{color:'#dc2626'},label:{show:true,color:'#dc2626',fontSize:11,formatter:'{c}%'}}
+    ]
+  });
+})();
+
+function extend(target, source){
+  for(var key in source){if(source.hasOwnProperty(key)){target[key]=source[key]}}return target;
+}
+
+(function renderTier(){
+  var byRegion = DATA.byRegionTiers;
+  var TIER_NAMES = ['小于 50 万', '50–100 万', '≥100 万'];
+  var TIER_COLORS = ['#5b8cff', '#7c5bff', '#f59e0b'];
+
+  // 以区域为维度汇总金额和数量
+  var regionAgg = byRegion.map(function(r){
+    var totalAmt = 0, totalCnt = 0;
+    r.tiers.forEach(function(t){ totalAmt += t.amount; totalCnt += t.count; });
+    return { region: r.region, totalAmount: totalAmt, totalCount: totalCnt, tiers: r.tiers };
+  }).sort(function(a,b){ return b.totalAmount - a.totalAmount; });
+
+  var totalAmount = regionAgg.reduce(function(s,r){return s+r.totalAmount},0);
+  var totalCount = regionAgg.reduce(function(s,r){return s+r.totalCount},0);
+  // ≥100 万大单占比
+  var bigAmount = regionAgg.reduce(function(s,r){return s + (r.tiers[2]?r.tiers[2].amount:0)},0);
+  var bigPct = totalAmount>0 ? (bigAmount/totalAmount*100).toFixed(1) : 0;
+  document.getElementById('tierCountSub').innerHTML = '合计 ' + totalCount + ' 单';
+  document.getElementById('tierAmountSub').innerHTML = '合计 ' + fmt(totalAmount) + ' 万 · ≥100 万大单占比 ' + bigPct + '%';
+
+  // tooltip 工厂（按维度区分显示内容）
+  function makeTooltip(mode){
+    return {
+      trigger:'item',
+      backgroundColor:'rgba(255,255,255,0.96)',
+      borderColor:'#e5e7eb',
+      textStyle:{color:'#1e293b'},
+      extraCssText:'box-shadow:0 4px 12px rgba(0,0,0,.08)',
+      formatter:function(p){
+        var d = regionAgg[p.dataIndex];
+        var html = '<b>'+d.region+'</b>';
+        if(mode==='count'){
+          html += '<br/>数量：'+d.totalCount+' 单 ('+p.percent+'%)';
+        } else {
+          html += '<br/>金额：'+fmt(d.totalAmount)+' 万 ('+p.percent+'%)';
+        }
+        html += '<br/><hr style="margin:4px 0;border-color:#e5e7eb"/>';
+        d.tiers.forEach(function(t){
+          if(t.count > 0){
+            html += '<br/><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:'+TIER_COLORS[TIER_NAMES.indexOf(t.name)]+';margin-right:4px"></span>';
+            html += mode==='count' ? t.name+'：'+t.count+' 单' : t.name+'：'+t.amount+' 万';
+          }
+        });
+        return html;
+      }
+    };
+  }
+
+  // series 工厂
+  function makeSeries(valueKey, mode, labelFormatter){
+    return {
+      type:'pie',
+      radius:['35%','50%'],
+      center:['50%','44%'],
+      avoidLabelOverlap:true,
+      itemStyle:{borderColor:'#fff',borderWidth:3,borderRadius:8},
+      label:{color:palette.txt,formatter:labelFormatter,fontSize:13,fontWeight:600},
+      labelLine:{length:22,length2:26,lineStyle:{color:palette.txt2}},
+      data:regionAgg.map(function(r, i){
+        var name = mode==='count' ? r.region+' ('+r.totalCount+'单)' : r.region+' ('+fmt(r.totalAmount)+'万)';
+        return {name:name,shortName:r.region,value:r[valueKey],itemStyle:{color:palette.series[i%palette.series.length]}};
+      })
+    };
+  }
+
+  var commonLegend = {bottom:0,textStyle:{color:palette.txt2}};
+
+  // 按数量饼图（左）
+  echarts.init(document.getElementById('chartTierCount')).setOption({
+    tooltip:makeTooltip('count'),
+    legend:commonLegend,
+    series:[makeSeries('totalCount', 'count', function(p){return p.data.shortName+'\n'+p.data.value+' 单 ('+p.percent+'%)'})]
+  });
+
+  // 按金额饼图（右）
+  echarts.init(document.getElementById('chartTierAmount')).setOption({
+    tooltip:makeTooltip('amount'),
+    legend:commonLegend,
+    series:[makeSeries('totalAmount', 'amount', function(p){return p.data.shortName+'\n'+fmt(p.data.value)+' 万 ('+p.percent+'%)'})]
+  });
+
+  var top10 = DATA.top10BigDeals;
+  var tbody = document.querySelector('#top10Table tbody');
+  tbody.innerHTML = top10.length
+    ? top10.map(function(r, i){
+        var riskBadge = r.stayDays>14 ? '<span class="date-overdue">'+r.risk+'</span>' : '<span class="date-soon">'+r.risk+'</span>';
+        return '<tr><td style="text-align:center;font-weight:700;color:'+palette.accent+'">'+(i+1)+'</td><td><b>'+r.name+'</b></td><td class="num-cell">'+r.money+'</td><td>'+r.owner+'</td><td>'+r.presales+'</td><td><span class="region-tag">'+r.region+'</span></td><td><span class="stage-tag">'+r.stage+'</span></td><td style="text-align:center;font-weight:700">'+r.stayDays+'</td><td>'+riskBadge+'</td></tr>';
+      }).join('')
+    : '<tr><td colspan="9" style="text-align:center;color:#94a3b8;padding:24px">当前无 3+ 阶段百万级商机</td></tr>';
+})();
+
+(function renderRegionPies(){
+  var list = DATA.ownerBreakdown;
+  var sorted = list.slice().sort(function(a,b){ return b.totalAmount - a.totalAmount; });
+  var totalCount = sorted.reduce(function(s,r){ return s + r.count; }, 0);
+  var totalAmount = sorted.reduce(function(s,r){ return s + r.totalAmount; }, 0);
+  var OWNER_TIER_NAMES = ['小于 50 万', '50万–200万', '≥200 万'];
+  var OWNER_TIER_COLORS = ['#5b8cff', '#7c5bff', '#f59e0b'];
+
+  document.getElementById('regionCntSub').innerHTML = '合计 ' + totalCount + ' 单 · ' + sorted.length + ' 人';
+  document.getElementById('regionAmtSub').innerHTML = '合计 ' + fmt(totalAmount) + ' 万';
+
+  function makeTooltip(mode){
+    return {
+      trigger:'item',
+      backgroundColor:'rgba(255,255,255,0.96)',
+      borderColor:'#e5e7eb',
+      textStyle:{color:'#1e293b'},
+      extraCssText:'box-shadow:0 4px 12px rgba(0,0,0,.08)',
+      formatter:function(p){
+        var d = sorted[p.dataIndex];
+        var html = '<b>'+d.owner+'</b>';
+        if(mode==='count'){
+          html += '<br/>数量：'+d.count+' 单 ('+p.percent+'%)';
+        } else {
+          html += '<br/>金额：'+fmt(d.totalAmount)+' 万 ('+p.percent+'%)';
+        }
+        html += '<br/><hr style="margin:4px 0;border-color:#e5e7eb"/>';
+        d.tiers.forEach(function(t){
+          if(t.count > 0){
+            html += '<br/><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:'+OWNER_TIER_COLORS[OWNER_TIER_NAMES.indexOf(t.name)]+';margin-right:4px"></span>';
+            html += t.name+'：'+t.count+' 单';
+          }
+        });
+        return html;
+      }
+    };
+  }
+
+  // 数量柱状图（左）— Top10 + 其他，按数量降序
+  var cntSorted = sorted.slice().sort(function(a,b){ return b.count - a.count; });
+  var top10 = cntSorted.slice(0, 10);
+  var otherCount = 0;
+  var otherTiers = {};
+  OWNER_TIER_NAMES.forEach(function(t){ otherTiers[t] = 0; });
+  for(var i = 10; i < cntSorted.length; i++){
+    otherCount += cntSorted[i].count;
+    cntSorted[i].tiers.forEach(function(t){
+      otherTiers[t.name] = (otherTiers[t.name] || 0) + t.count;
+    });
+  }
+  var barData = [];
+  top10.forEach(function(r){
+    barData.push({ name: r.owner, value: r.count, tiers: r.tiers });
+  });
+  if(otherCount > 0){
+    barData.push({ name: '其他', value: otherCount, tiers: OWNER_TIER_NAMES.map(function(n){ return { name: n, count: otherTiers[n] || 0 }; }) });
+  }
+  echarts.init(document.getElementById('chartRegionCnt')).setOption({
+    color: barData.map(function(r,i){ return r.name==='其他'?'#52c41a':palette.series[i%palette.series.length]; }),
+    tooltip:{
+      trigger:'axis',
+      axisPointer:{type:'shadow'},
+      backgroundColor:'rgba(255,255,255,0.96)',
+      borderColor:'#e5e7eb',
+      textStyle:{color:'#1e293b'},
+      extraCssText:'box-shadow:0 4px 12px rgba(0,0,0,.08)',
+      formatter:function(params){
+        var p = params[0];
+        var d = barData[p.dataIndex];
+        if(!d) return '';
+        var html = '<b>'+d.name+'</b>';
+        html += '<br/>数量：'+d.value+' 单';
+        html += '<br/><hr style="margin:4px 0;border-color:#e5e7eb"/>';
+        d.tiers.forEach(function(t){
+          if(t.count > 0){
+            html += '<br/><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:'+OWNER_TIER_COLORS[OWNER_TIER_NAMES.indexOf(t.name)]+';margin-right:4px"></span>';
+            html += t.name+'：'+t.count+' 单';
+          }
+        });
+        return html;
+      }
+    },
+    grid:{left:60,right:20,top:27,bottom:68,containLabel:true},
+    xAxis:{
+      type:'category',
+      data:barData.map(function(r){ return r.name; }),
+      axisLabel:{color:palette.txt2,fontSize:11,rotate:30},
+      axisLine:{lineStyle:{color:palette.line}},
+      axisTick:{show:false}
+    },
+    yAxis:{
+      type:'value',
+      name:'数量(单)',
+      nameTextStyle:{color:palette.txt2,fontSize:11},
+      axisLabel:{color:palette.txt2},
+      splitLine:{lineStyle:{color:palette.line,type:'dashed'}}
+    },
+    series:[{
+      type:'bar',
+      colorBy:'data',
+      data:barData.map(function(r){ return {value:r.value}; }),
+      itemStyle:{borderRadius:[6,6,0,0]},
+      barWidth:'50%',
+      label:{show:true,position:'top',color:palette.txt,fontSize:11,fontWeight:600,formatter:function(p){return fmt(Math.round(p.value))}}
+    }]
+  });
+
+  // 金额柱状图（右）— Top10 + 其他，按金额降序
+  var amtTop10 = sorted.slice(0, 10);
+  var otherAmount = 0;
+  var amtOtherTiers = {};
+  OWNER_TIER_NAMES.forEach(function(t){ amtOtherTiers[t] = 0; });
+  for(var i = 10; i < sorted.length; i++){
+    otherAmount += sorted[i].totalAmount;
+    sorted[i].tiers.forEach(function(t){
+      amtOtherTiers[t.name] = (amtOtherTiers[t.name] || 0) + t.count;
+    });
+  }
+  var amtBarData = [];
+  amtTop10.forEach(function(r){
+    amtBarData.push({ name: r.owner, value: r.totalAmount, tiers: r.tiers });
+  });
+  if(otherAmount > 0){
+    amtBarData.push({ name: '其他', value: otherAmount, tiers: OWNER_TIER_NAMES.map(function(n){ return { name: n, count: amtOtherTiers[n] || 0 }; }) });
+  }
+  echarts.init(document.getElementById('chartRegionAmt')).setOption({
+    color: amtBarData.map(function(r,i){ return r.name==='其他'?'#52c41a':palette.series[i%palette.series.length]; }),
+    tooltip:{
+      trigger:'axis',
+      axisPointer:{type:'shadow'},
+      backgroundColor:'rgba(255,255,255,0.96)',
+      borderColor:'#e5e7eb',
+      textStyle:{color:'#1e293b'},
+      extraCssText:'box-shadow:0 4px 12px rgba(0,0,0,.08)',
+      formatter:function(params){
+        var p = params[0];
+        var d = amtBarData[p.dataIndex];
+        if(!d) return '';
+        var html = '<b>'+d.name+'</b>';
+        html += '<br/>金额：'+fmt(d.value)+' 万';
+        html += '<br/><hr style="margin:4px 0;border-color:#e5e7eb"/>';
+        d.tiers.forEach(function(t){
+          if(t.count > 0){
+            html += '<br/><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:'+OWNER_TIER_COLORS[OWNER_TIER_NAMES.indexOf(t.name)]+';margin-right:4px"></span>';
+            html += t.name+'：'+t.count+' 单';
+          }
+        });
+        return html;
+      }
+    },
+    grid:{left:70,right:20,top:27,bottom:68,containLabel:true},
+    xAxis:{
+      type:'category',
+      data:amtBarData.map(function(r){ return r.name; }),
+      axisLabel:{color:palette.txt2,fontSize:11,rotate:30},
+      axisLine:{lineStyle:{color:palette.line}},
+      axisTick:{show:false}
+    },
+    yAxis:{
+      type:'value',
+      name:'金额(万)',
+      nameTextStyle:{color:palette.txt2,fontSize:11},
+      axisLabel:{color:palette.txt2},
+      splitLine:{lineStyle:{color:palette.line,type:'dashed'}}
+    },
+    series:[{
+      type:'bar',
+      colorBy:'data',
+      data:amtBarData.map(function(r){ return {value:r.value}; }),
+      itemStyle:{borderRadius:[6,6,0,0]},
+      barWidth:'50%',
+      label:{show:true,position:'top',color:palette.txt,fontSize:11,fontWeight:600,formatter:function(p){return fmt(Math.round(p.value))}}
+    }]
+  });
+})();
+
+(function renderSolutionPies(){
+  var list = DATA.solutionBreakdown;
+  if(!list || list.length===0) return;
+  var sorted = list.slice();
+  var totalCount = sorted.reduce(function(s,r){ return s + r.count; }, 0);
+  var totalAmount = sorted.reduce(function(s,r){ return s + r.totalAmount; }, 0);
+
+  document.getElementById('solutionCntSub').innerHTML = '合计 ' + totalCount + ' 单 · ' + sorted.length + ' 人';
+  document.getElementById('solutionAmtSub').innerHTML = '合计 ' + fmt(totalAmount) + ' 万';
+
+  // 数量柱状图（左）— Top10 + 其他，按数量降序
+  var solCntSorted = sorted.slice().sort(function(a,b){ return b.count - a.count; });
+  var solCntTop10 = solCntSorted.slice(0, 10);
+  var solCntOther = 0;
+  for(var i = 10; i < solCntSorted.length; i++){ solCntOther += solCntSorted[i].count; }
+  var solCntBarData = solCntTop10.map(function(r){ return { name: r.name, value: r.count }; });
+  if(solCntOther > 0){ solCntBarData.push({ name: '其他', value: solCntOther }); }
+
+  echarts.init(document.getElementById('chartSolutionCnt')).setOption({
+    color: solCntBarData.map(function(r,i){ return r.name==='其他'?'#52c41a':palette.series[i%palette.series.length]; }),
+    tooltip:{
+      trigger:'axis',
+      axisPointer:{type:'shadow'},
+      backgroundColor:'rgba(255,255,255,0.96)',
+      borderColor:'#e5e7eb',
+      textStyle:{color:'#1e293b'},
+      extraCssText:'box-shadow:0 4px 12px rgba(0,0,0,.08)',
+      formatter:function(ps){ return '<b>'+ps[0].name+'</b><br/>数量：'+ps[0].value+' 单'; }
+    },
+    grid:{left:60,right:20,top:27,bottom:68,containLabel:true},
+    xAxis:{
+      type:'category',
+      data:solCntBarData.map(function(r){ return r.name; }),
+      axisLabel:{color:palette.txt2,fontSize:11,rotate:30},
+      axisLine:{lineStyle:{color:palette.line}},
+      axisTick:{show:false}
+    },
+    yAxis:{
+      type:'value',
+      name:'数量(单)',
+      nameTextStyle:{color:palette.txt2,fontSize:11},
+      axisLabel:{color:palette.txt2},
+      splitLine:{lineStyle:{color:palette.line,type:'dashed'}}
+    },
+    series:[{
+      type:'bar',
+      colorBy:'data',
+      data:solCntBarData.map(function(r){ return {value:r.value}; }),
+      itemStyle:{borderRadius:[6,6,0,0]},
+      barWidth:'50%',
+      label:{show:true,position:'top',color:palette.txt,fontSize:11,fontWeight:600}
+    }]
+  });
+
+  // 金额柱状图（右）— Top10 + 其他，按金额降序
+  var solAmtSorted = sorted.slice().sort(function(a,b){ return b.totalAmount - a.totalAmount; });
+  var solAmtTop10 = solAmtSorted.slice(0, 10);
+  var solAmtOther = 0;
+  for(var i = 10; i < solAmtSorted.length; i++){ solAmtOther += solAmtSorted[i].totalAmount; }
+  var solAmtBarData = solAmtTop10.map(function(r){ return { name: r.name, value: r.totalAmount }; });
+  if(solAmtOther > 0){ solAmtBarData.push({ name: '其他', value: solAmtOther }); }
+
+  echarts.init(document.getElementById('chartSolutionAmt')).setOption({
+    color: solAmtBarData.map(function(r,i){ return r.name==='其他'?'#52c41a':palette.series[i%palette.series.length]; }),
+    tooltip:{
+      trigger:'axis',
+      axisPointer:{type:'shadow'},
+      backgroundColor:'rgba(255,255,255,0.96)',
+      borderColor:'#e5e7eb',
+      textStyle:{color:'#1e293b'},
+      extraCssText:'box-shadow:0 4px 12px rgba(0,0,0,.08)',
+      formatter:function(ps){ return '<b>'+ps[0].name+'</b><br/>金额：'+fmt(ps[0].value)+' 万'; }
+    },
+    grid:{left:70,right:20,top:27,bottom:68,containLabel:true},
+    xAxis:{
+      type:'category',
+      data:solAmtBarData.map(function(r){ return r.name; }),
+      axisLabel:{color:palette.txt2,fontSize:11,rotate:30},
+      axisLine:{lineStyle:{color:palette.line}},
+      axisTick:{show:false}
+    },
+    yAxis:{
+      type:'value',
+      name:'金额(万)',
+      nameTextStyle:{color:palette.txt2,fontSize:11},
+      axisLabel:{color:palette.txt2},
+      splitLine:{lineStyle:{color:palette.line,type:'dashed'}}
+    },
+    series:[{
+      type:'bar',
+      colorBy:'data',
+      data:solAmtBarData.map(function(r){ return {value:r.value}; }),
+      itemStyle:{borderRadius:[6,6,0,0]},
+      barWidth:'50%',
+      label:{show:true,position:'top',color:palette.txt,fontSize:11,fontWeight:600,formatter:function(p){return fmt(Math.round(p.value))}}
+    }]
+  });
+})();
+
+(function renderFocus(){
+  var list = DATA.regionBreakdown;
+  var sorted = list.slice().sort(function(a,b){return b.stage3plusAmount-a.stage3plusAmount});
+  document.getElementById('focusSub').innerHTML = '整体 3+ 阶段金额占比：' + (sorted.reduce(function(s,d){return s+d.stage3plusAmount},0)).toFixed(2) + ' 万 / ' + (sorted.reduce(function(s,d){return s+d.totalAmount},0)).toFixed(2) + ' 万';
+  echarts.init(document.getElementById('chartFocus')).setOption({
+    tooltip:extend({},baseTooltip,{formatter:function(ps){
+      var d = sorted[ps[0].dataIndex];
+      return '<b>'+d.region+'</b><br/>3+ 阶段：'+d.stage3plusCount+' 个 / '+d.stage3plusAmount+' 万<br/>1-2 阶段：'+d.stage12Count+' 个 / '+d.stage12Amount+' 万<br/><span style="color:#7c3aed">3+ 占比：'+d.focusRate+'%</span>';
+    }}),
+    legend:{data:['3+ 阶段金额','1–2 阶段金额'],textStyle:{color:palette.txt2},top:0},
+    grid:{left:90,right:140,top:48,bottom:30,containLabel:true},
+    xAxis:{type:'value',name:'金额（万元）',nameTextStyle:{color:palette.txt2},splitLine:{lineStyle:{color:palette.line}},axisLabel:{color:palette.txt2}},
+    yAxis:{type:'category',inverse:true,data:sorted.map(function(d){return d.region}),axisLine:{lineStyle:{color:palette.line}},axisTick:{show:false},axisLabel:{color:palette.txt,fontSize:13,fontWeight:600,margin:10}},
+    series:[
+      {name:'3+ 阶段金额',type:'bar',stack:'total',barWidth:'60%',data:sorted.map(function(d){return d.stage3plusAmount}),itemStyle:{color:'#7c3aed',borderRadius:[4,0,0,4]},label:{show:true,position:'insideLeft',color:'#fff',fontSize:11,fontWeight:700,formatter:function(p){return p.value>0?p.value+'万':''}}},
+      {name:'1–2 阶段金额',type:'bar',stack:'total',data:sorted.map(function(d){return d.stage12Amount}),itemStyle:{color:'#cbd5e1',borderRadius:[0,4,4,0]},label:{show:true,position:'insideRight',color:'#475569',fontSize:11,fontWeight:700,formatter:function(p){return p.value>0?p.value+'万':''}}},
+      {name:'_pct',type:'bar',stack:'total',barWidth:'60%',data:sorted.map(function(){return 0}),itemStyle:{color:'transparent'},tooltip:{show:false},silent:true,label:{show:true,position:'right',distance:10,fontSize:12,fontWeight:700,formatter:function(p){return '{pct|3+ 占比 '+sorted[p.dataIndex].focusRate+'%}'},rich:{pct:{color:'#fff',backgroundColor:'#7c3aed',borderRadius:4,padding:[4,9],fontSize:12,fontWeight:700}}}}
+    ]
+  });
+})();
+
+(function renderStageFlow(){
+  var list = DATA.stageFlow;
+  var totalCnt = list.reduce(function(s,r){return s+r.cnt},0);
+  var totalAmt = list.reduce(function(s,r){return s+r.amount},0);
+  var tbody = document.querySelector('#stageFlowTable tbody');
+  var html = list.map(function(r){
+    var pct = totalAmt>0 ? (r.amount/totalAmt*100).toFixed(1) : '0';
+    return '<tr><td><span class="stage-tag">'+r.stage+'</span></td><td style="text-align:center;font-weight:700">'+r.cnt+'</td><td style="text-align:center;font-weight:700">'+Number(r.amount).toFixed(2)+'</td><td style="text-align:center;font-weight:700">'+pct+'%</td></tr>';
+  }).join('');
+  html += '<tr style="font-weight:700;background:#f0f5ff;border-top:2px solid #93c5fd"><td style="color:#1d4ed8;font-size:12px">合计</td><td style="text-align:center;font-weight:700">'+totalCnt+'</td><td style="text-align:center;font-weight:700">'+Number(totalAmt).toFixed(2)+'</td><td style="text-align:center;font-weight:700">100%</td></tr>';
+  tbody.innerHTML = html;
+})();
+
+(function renderReview(){
+  var esc = function(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); };
+  var rv = DATA.reviewAnalysis || {};
+  var st = rv.stats || {};
+  var amt = rv.amount || {};
+
+  // ===== 3.1 分类统计卡片（对齐顶部 KPI 卡片样式）=====
+  function kpi(id, s, amountKey){
+    s = s || {};
+    document.getElementById(id).textContent = (s.count||0);
+    document.getElementById(id + 'Amt').textContent = (amt[amountKey] || 0);
+    document.getElementById(id + 'Pct').textContent = (s.pct||0) + '%';
+  }
+  kpi('rvCardNormal', st.normal, 'normal');
+  kpi('rvCardClosing', st.closing, 'closing');
+  kpi('rvCardFollow', st.follow, 'follow');
+  kpi('rvCardProblem', st.problem, 'problem');
+
+  // ===== 3.1 分类占比环形图 =====
+  document.getElementById('reviewPieSub').textContent = '共 ' + (rv.total||0) + ' 个重点商机 · 按数量占比';
+  var pieEl = document.getElementById('reviewPie');
+  if (pieEl) {
+    var pie = echarts.init(pieEl);
+    pie.setOption({
+      tooltip: { trigger: 'item', formatter: '{b}: {c} 个 ({d}%)' },
+      legend: { bottom: 0, icon: 'circle', textStyle: { fontSize: 12 } },
+      series: [{
+        type: 'pie',
+        radius: ['42%', '68%'],
+        center: ['50%', '44%'],
+        avoidLabelOverlap: true,
+        itemStyle: { borderRadius: 6, borderColor: '#fff', borderWidth: 2 },
+        label: { show: true, formatter: '{b}\n{c}个·{d}%', fontSize: 11 },
+        data: [
+          { value: (st.normal||{}).count||0, name: '正常跟进', itemStyle: { color: '#16a34a' } },
+          { value: (st.closing||{}).count||0, name: '即将落单', itemStyle: { color: '#2563eb' } },
+          { value: (st.follow||{}).count||0, name: '需要跟进', itemStyle: { color: '#d97706' } },
+          { value: (st.problem||{}).count||0, name: '存在问题', itemStyle: { color: '#dc2626' } },
+        ].filter(function(d){ return d.value > 0; }),
+      }],
+    });
+  }
+
+  // ===== 3.1 分析结论（分级样式，对齐整体报告）=====
+  var probCnt = (st.problem || {}).count || 0;
+  var headBadge = probCnt > 0 ? probCnt : ((st.closing || {}).count || 0);
+  var headMain = probCnt > 0
+    ? '重点关注 ' + probCnt + ' 个存在问题商机'
+    : '整体推进良好，' + headBadge + ' 个商机即将落单';
+  var headSub = probCnt > 0
+    ? '涉及金额 ' + (amt.problem || 0) + ' 万，需优先排查跟进内容风险'
+    : '无签约超期或跟进内容风险商机';
+  document.getElementById('reviewInsightHead').innerHTML =
+    '<div class="conclusion-head"><div class="c-badge">' + headBadge + '</div>' +
+    '<div><div class="c-main">' + headMain + '</div>' +
+    '<div class="c-sub">' + headSub + '</div></div></div>';
+
+  var ins = rv.insights || [];
+  document.getElementById('reviewInsights').innerHTML = ins.length
+    ? ins.map(function(t){
+        return '<div class="finding ' + (t.type || 'good') + '"><span class="dot-mark"></span><div>' + esc(t.text) + '</div></div>';
+      }).join('')
+    : '<span style="color:#94a3b8">暂无分析结论</span>';
+
+  // ===== 列表渲染工具 =====
+  function renderList(list, cols, opts) {
+    opts = opts || {};
+    var numberCols = opts.number ? 1 : 0;
+    if (!list || !list.length) {
+      return '<tbody><tr><td colspan="' + (cols.length + numberCols) + '" style="text-align:center;color:#94a3b8;padding:16px 0">暂无项目</td></tr></tbody>';
+    }
+    var head = '<thead><tr>' + (opts.number ? '<th style="width:5%;text-align:center">序号</th>' : '') + cols.map(function(c){ return '<th>' + c.label + '</th>'; }).join('') + '</tr></thead>';
+    var body = '<tbody>' + list.map(function(item, idx){
+      var numTd = opts.number ? '<td style="text-align:center;font-weight:700;color:' + palette.accent + '">' + (idx + 1) + '</td>' : '';
+      return '<tr>' + numTd + cols.map(function(c){
+        var cls = [];
+        if (c.num) cls.push('num-cell');
+        if (c.ellipsis) cls.push('ellipsis');
+        if (c.cls) cls.push(c.cls);
+        var attr = (cls.length ? ' class="' + cls.join(' ') + '"' : '') + (c.nowrap ? ' style="white-space:nowrap"' : '');
+        return '<td' + attr + '>' + c.render(item) + '</td>';
+      }).join('') + '</tr>';
+    }).join('') + '</tbody>';
+    return head + body;
+  }
+  var lvTag = function(lv){ return '<span class="stage-tag">' + esc(lv) + '</span>'; };
+
+  // 4.2 即将落单
+  var closing = (rv.lists && rv.lists.closing) || [];
+  document.getElementById('rvClosingCount').textContent = closing.length + ' 个项目 · 金额合计 ' + (amt.closing||0) + ' 万';
+  document.getElementById('rvClosingTable').innerHTML = renderList(closing, [
+    { label: '商机名称', ellipsis: true, render: function(x){ return '<b>' + esc(x.name) + '</b>'; } },
+    { label: '销售', nowrap: true, render: function(x){ return esc(x.owner); } },
+    { label: '售前', nowrap: true, render: function(x){ return esc(x.presales); } },
+    { label: '区域', nowrap: true, render: function(x){ return esc(x.region); } },
+    { label: '阶段', nowrap: true, render: function(x){ return lvTag(x.stage); } },
+    { label: '金额(万)', num: true, render: function(x){ return x.money; } },
+    { label: '预计签约', nowrap: true, render: function(x){ return x.closeDate; } },
+  ], { number: true });
+
+  // 3 不活跃商机（CRM 超 30 天未跟进）
+  var inactive = (rv.lists && rv.lists.inactive) || [];
+  document.getElementById('rvInactiveCount').textContent = inactive.length + ' 个项目 · 金额合计 ' + (amt.inactive||0) + ' 万';
+  document.getElementById('rvInactiveTable').innerHTML = renderList(inactive, [
+    { label: '商机名称', cls: 'name-wrap', render: function(x){ return '<b>' + esc(x.name) + '</b>'; } },
+    { label: '金额(万)', num: true, render: function(x){ return x.money; } },
+    { label: '销售', nowrap: true, render: function(x){ return esc(x.owner); } },
+    { label: '售前', nowrap: true, render: function(x){ return esc(x.presales); } },
+    { label: '区域', nowrap: true, render: function(x){ return esc(x.region); } },
+    { label: '阶段', nowrap: true, render: function(x){ return lvTag(x.stage); } },
+    { label: '未跟进(天)', num: true, render: function(x){ return x.stayDays; } },
+  ], { number: true });
+
+  // 4.3 待跟进清单（进度延期 / 决策观望）
+  var follow = (rv.lists && rv.lists.follow) || [];
+  document.getElementById('rvFollowCount').textContent = follow.length + ' 个项目 · 金额合计 ' + (amt.follow||0) + ' 万';
+  document.getElementById('rvFollowTable').innerHTML = renderList(follow, [
+    { label: '商机名称', cls: 'name-wrap', render: function(x){ return '<b>' + esc(x.name) + '</b>'; } },
+    { label: '销售', nowrap: true, render: function(x){ return esc(x.owner); } },
+    { label: '售前', nowrap: true, render: function(x){ return esc(x.presales); } },
+    { label: '阶段', nowrap: true, render: function(x){ return lvTag(x.stage); } },
+    { label: '金额(万)', num: true, render: function(x){ return x.money; } },
+    { label: '预计签约', nowrap: true, render: function(x){ return x.closeDate; } },
+    { label: '识别风险', cls: 'risk-wide', render: function(x){
+        var html = '';
+        if (x.overdueDays) html += '<span class="overdue-tag">签约超期 ' + x.overdueDays + ' 天</span>';
+        (x.risks || []).forEach(function(rk){
+          html += '<span class="risk-tag ' + (rk.severity || 'warn') + '">' + esc(rk.label) + '</span>';
+        });
+        var excerpts = (x.risks || []).filter(function(rk){ return rk.excerpt; });
+        if (excerpts.length) {
+          html += '<div class="risk-excerpt">' + excerpts.map(function(rk){ return esc(rk.excerpt); }).join('<br>') + '</div>';
+        }
+        return html || '<span style="color:#94a3b8">—</span>';
+      } },
+  ], { number: true });
+
+  // 4.4 存在问题（含跟进内容风险识别）
+  var prob = (rv.lists && rv.lists.problem) || [];
+  document.getElementById('rvProblemCount').textContent = prob.length + ' 个项目 · 金额合计 ' + (amt.problem||0) + ' 万';
+  document.getElementById('rvProblemTable').innerHTML = renderList(prob, [
+    { label: '商机名称', cls: 'name-wrap', render: function(x){ return '<b>' + esc(x.name) + '</b>'; } },
+    { label: '销售', nowrap: true, render: function(x){ return esc(x.owner); } },
+    { label: '售前', nowrap: true, render: function(x){ return esc(x.presales); } },
+    { label: '阶段', nowrap: true, render: function(x){ return lvTag(x.stage); } },
+    { label: '金额(万)', num: true, render: function(x){ return x.money; } },
+    { label: '预计签约', nowrap: true, render: function(x){ return x.closeDate; } },
+    { label: '识别风险', cls: 'risk-wide', render: function(x){
+        var html = '';
+        if (x.overdueDays) html += '<span class="overdue-tag">签约超期 ' + x.overdueDays + ' 天</span>';
+        (x.risks || []).forEach(function(rk){
+          html += '<span class="risk-tag ' + (rk.severity || 'warn') + '">' + esc(rk.label) + '</span>';
+        });
+        var excerpts = (x.risks || []).filter(function(rk){ return rk.excerpt; });
+        if (excerpts.length) {
+          html += '<div class="risk-excerpt">' + excerpts.map(function(rk){ return esc(rk.excerpt); }).join('<br>') + '</div>';
+        }
+        return html || '<span style="color:#94a3b8">—</span>';
+      } },
+  ], { number: true });
+})();
+
+window.addEventListener('resize',function(){document.querySelectorAll('.chart').forEach(function(el){var inst=echarts.getInstanceByDom(el);if(inst) inst.resize()})});
+</script>
+</body>
+</html>

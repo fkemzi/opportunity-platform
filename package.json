@@ -1,0 +1,17 @@
+{
+  "name": "opportunity-platform",
+  "version": "1.0.0",
+  "private": true,
+  "description": "商机管理与协同推进平台：后端 API、共享类型与数据库脚本",
+  "packageManager": "pnpm@9.15.4",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build:shared": "pnpm --filter @project/shared build",
+    "dev": "pnpm build:shared && pnpm --filter opportunity-management-server dev",
+    "start": "pnpm build:shared && pnpm --filter opportunity-management-server start",
+    "lint": "pnpm --filter opportunity-management-server lint",
+    "smoke": "pnpm --filter opportunity-management-server test"
+  }
+}

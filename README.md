@@ -1,0 +1,176 @@
+# 商机管理与协同推进平台（Opportunity Platform）
+
+面向销售管理场景的商机运营平台：解决商机数据分散、跟进不及时、跨部门协同效率低的问题，提供重点/普通商机的看板管理、Excel 导入复核流水线、待办跟进、风险规则、周报存档与 AI 分析报告等能力。核心定位为 **「数据导入/手工维护 + 规则与 AI 辅助 + 人工协同干预」**。
+
+> **仓库状态**：当前包含 **后端服务（`server/`）+ 共享类型包（`shared/`）+ 数据库脚本（`database/`）**。前端（React 18 + Ant Design 5 + AG Grid）正在重构，完成后以源码形式纳入本仓库。
+
+## 功能特性
+
+- **账号与权限**：工号 + 密码登录/注册，JWT（httpOnly Cookie 优先，兼容 Bearer）+ 双重提交 CSRF；`admin` / `user` 双角色；登录限流、操作日志
+- **重点商机看板**：多维筛选、行内编辑、冻结列、列显隐、级别（公司级/事业部级/大区级/其它）；「当前进展」自动追加时间戳
+- **商机详情**：进展、风险、应对措施与待办、需求场景、签约路径
+- **普通商机**：独立列表 CRUD，一键升级为重点项目（记录升级日志与快照）
+- **回收站与赢输单**：关闭（原因必填）/ 恢复 / 永久删除，赢单、输单独立统计
+- **销售品管理**：SKU、类目、规格、价格、成本、毛利率，商机关联产品级联选择
+- **自定义字段**：字段配置（类型、选项、必填、筛选、排序）与值存储
+- **导入复核流水线**：Excel 模板下载 → 批量导入（批次管理）→ 批次内/库内去重 → 人工复核（选择/驳回/批量审批）→ 写入商机
+- **规则与风险**：项目级别自动规则、风险规则配置、批量评估、风险扫描并自动生成「风险待办」
+- **待办与跟进**：待办（内容/截止/责任人/优先级/类型）与多次跟进记录，批量流转与统计
+- **周报与看板**：周报生成、停滞商机提醒、每周快照存档与周对比、数据运营看板（人员/大区/阶段/月份维度）
+- **AI 分析报告**：单条/批量生成、重试、Token 统计、PDF/HTML 导出；三级路由降级：本地 AI 网关（OpenClaw，OpenAI 兼容）→ 云端 LLM（DeepSeek / 智谱 / 通义）→ 规则引擎；模型配置与密钥存库（`ai_settings`），不写死在代码里
+- **导出与备份**：商机列表 Excel 导出（含筛选结果与后台任务记录）、数据备份/恢复接口、健康检查
+- **定时任务**：停滞检测、风险扫描、周快照、导出文件清理（Redis 分布式锁防重）
+
+## 技术栈
+
+| 层 | 选型 |
+|---|---|
+| 运行时 | Node.js ≥ 18（ESM） |
+| Web 框架 | Express 4 |
+| 数据库 | MySQL 8 + Sequelize 6 + mysql2 |
+| 缓存/锁 | Redis 6（`redis` 客户端；不可用时服务降级继续运行） |
+| 鉴权 | jsonwebtoken + bcryptjs，Cookie + Bearer 双轨，双重提交 CSRF |
+| 任务调度 | node-cron |
+| 文件处理 | exceljs（Excel 导入/导出）、multer（上传） |
+| 共享包 | TypeScript（`@project/shared`） |
+| 工程 | pnpm workspace |
+
+## 目录结构
+
+```
+.
+├── server/                     # 后端服务
+│   ├── src/
+│   │   ├── app.js              # 入口：中间件、静态托管、路由挂载、定时任务
+│   │   ├── config/             # MySQL / Redis 连接配置
+│   │   ├── routes/             # 业务路由（商机、导入复核、待办、规则、AI 报告等）
+│   │   ├── services/           # 业务逻辑：AI 路由、导入/去重/复核、报告、导出、LLM 客户端
+│   │   ├── models/             # Sequelize 模型定义（集中注册）
+│   │   ├── middlewares/        # JWT 鉴权、管理员校验、统一错误处理
+│   │   ├── jobs/               # node-cron 定时任务
+│   │   ├── migrations/         # 启动时执行的修复性迁移
+│   │   ├── templates/          # 报告 HTML 模板
+│   │   └── utils/              # Cookie/CSRF 工具
+│   ├── test/smoke.mjs          # 端到端冒烟测试（零依赖）
+│   ├── .env.example            # 环境变量模板
+│   └── package.json
+├── shared/                     # @project/shared：前后端共享的类型、枚举、API 路径常量
+│   ├── src/
+│   └── package.json
+├── database/
+│   ├── init.sql                # 初始建库建表脚本
+│   ├── seed.sql                # 演示数据（虚构内容）
+│   └── migrate_*.sql           # 增量变更脚本
+├── docs/
+│   └── ARCHITECTURE.md         # 架构与模块设计说明
+├── package.json                # 根工作区脚本
+├── pnpm-workspace.yaml
+├── .prettierrc
+└── LICENSE
+```
+
+## 快速开始
+
+前置要求：Node.js ≥ 18、pnpm ≥ 9、MySQL ≥ 8、Redis ≥ 6（可选）。
+
+```bash
+# 1) 安装依赖
+pnpm install
+
+# 2) 配置环境变量
+cp server/.env.example server/.env
+#    编辑 server/.env：至少修改 DB_PASSWORD 与 JWT_SECRET
+
+# 3) 初始化数据库
+mysql -u root -p < database/init.sql
+mysql -u root -p opportunity_management < database/seed.sql   # 写入演示数据（推荐）
+
+# 4) 启动（先构建 shared，再启动后端）
+pnpm dev          # 开发模式：http://localhost:3001
+# 或生产模式
+pnpm start
+```
+
+其他命令：
+
+```bash
+pnpm lint         # ESLint 检查
+pnpm build:shared # 仅构建共享类型包（修改 shared/src 后必须执行）
+```
+
+冒烟测试（需先启动服务并准备可用账号）：
+
+```bash
+ADMIN_EMPLOYEE_ID=admin ADMIN_PASSWORD=你的密码 pnpm smoke
+# 可选：BASE_URL=http://localhost:3001
+```
+
+> 前端尚未纳入本仓库。后端启动时会尝试托管 `client/dist` 静态资源；目录不存在时仅提供 API，不影响接口调试。
+
+## 环境变量
+
+完整列表见 [`server/.env.example`](server/.env.example)，关键项：
+
+| 变量 | 说明 | 默认值 |
+|---|---|---|
+| `PORT` | 服务监听端口 | `3001` |
+| `NODE_ENV` | 运行环境 | `development` |
+| `DB_HOST` / `DB_PORT` / `DB_NAME` | MySQL 连接信息 | `localhost` / `3306` / `opportunity_management` |
+| `DB_USER` / `DB_PASSWORD` | MySQL 账号密码 | `root` / 需自行设置 |
+| `REDIS_HOST` / `REDIS_PORT` / `REDIS_PASSWORD` | Redis 连接信息（可选） | `localhost` / `6379` / 空 |
+| `JWT_SECRET` | JWT 签名密钥，**务必使用随机长字符串** | 无 |
+| `JWT_EXPIRES_IN` | Token 有效期 | `7d` |
+| `CRM_API_URL` / `CRM_API_KEY` / `CRM_OAUTH_URL` | CRM 对接（可选，预留） | 空 |
+| `OPENCLAW_URL` / `OPENCLAW_TOKEN` / `OPENCLAW_MODEL` | 本地 AI 网关（OpenClaw） | 空 / 空 / `qwen2.5:14b` |
+| `UPLOAD_DIR` / `MAX_FILE_SIZE` / `EXPORT_DIR` | 上传与导出目录、文件大小上限 | `./uploads` / `10485760` / `./exports` |
+
+云端 LLM 的供应商、模型、API Key 存在数据库 `ai_settings` 表中，由管理员通过配置接口维护。
+
+## 数据库脚本
+
+- `database/init.sql`：建库 + 基础表结构（用户、商机、进展历史、自定义字段、评论、复核、操作日志、导出任务、级别规则）
+- `database/seed.sql`：虚构演示数据（用户、商机、进展历史、评论、评审、自定义字段、级别规则），可重复执行
+- `database/migrate_*.sql`：按文件名顺序执行的历史增量脚本
+- 部分扩展表由应用启动时的迁移逻辑（`server/src/migrations/`）自动补齐
+
+## 演示数据与账号
+
+`database/seed.sql` 附带一套**完全虚构**的演示数据：5 个演示账号、16 条重点商机（覆盖全部阶段、级别及赢单/输单）、进展历史、评论、评审记录、自定义字段示例与级别规则。
+
+| 工号 | 角色 | 姓名 | 部门 |
+|---|---|---|---|
+| `admin` | admin | 演示管理员 | 运营管理部 |
+| `sales001` | user | 演示销售张三 | 华东销售部 |
+| `sales002` | user | 演示销售李四 | 华南销售部 |
+| `presales001` | user | 演示售前王五 | 解决方案部 |
+| `presales002` | user | 演示售前赵六 | 解决方案部 |
+
+> 统一登录密码：`Demo@1234`。仅用于本地开发与演示，请勿用于任何生产环境；正式使用前请修改密码或删除演示账号。
+
+## AI 分析路由
+
+```
+请求 → 读取 ai_settings 动态配置
+        ├─ 本地 AI 网关（OpenClaw，OpenAI 兼容 /v1/chat/completions 与 /tools/invoke）
+        ├─ 云端 LLM（DeepSeek / 智谱 / 通义，OpenAI 兼容接口）
+        └─ 规则引擎（无外部依赖的兜底报告）
+```
+
+任何一层不可用都会自动降级到下一层；配置支持热更新，无需重启。
+
+## 文档
+
+- [架构与模块设计](docs/ARCHITECTURE.md)
+
+## 路线图
+
+- [ ] 前端工程重构并以源码纳入仓库
+- [ ] 自动化测试与 CI 流水线
+- [ ] 数据库版本化迁移工具
+- [ ] OpenAPI / Swagger 接口文档
+- [ ] CRM 商机自动同步
+- [ ] 群机器人通知与 @ 协同
+
+## 许可证
+
+[MIT](LICENSE)

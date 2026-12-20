@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="UTF-8"><title>ECharts Color Test</title>
+<script src="/assets/echarts.min.js"></script>
+</head>
+<body>
+<h3>Test 1: per-item itemStyle.color</h3>
+<div id="t1" style="width:600px;height:200px"></div>
+<h3>Test 2: series-level callback</h3>
+<div id="t2" style="width:600px;height:200px"></div>
+<h3>Test 3: data item with color property</h3>
+<div id="t3" style="width:600px;height:200px"></div>
+<h3>Test 4: color option + colorBy:data</h3>
+<div id="t4" style="width:600px;height:200px"></div>
+<script>
+var palette=['#a5d8ff','#d0bfff','#b2f2bb','#ffd8a8','#ffc9c9'];
+var names=['A','B','C','D','其他'];
+var values=[10,20,30,40,50];
+
+// Test 1: per-item itemStyle.color
+echarts.init(document.getElementById('t1')).setOption({
+  xAxis:{type:'category',data:names},
+  yAxis:{type:'value'},
+  series:[{
+    type:'bar',
+    data:values.map(function(v,i){
+      return {value:v,itemStyle:{color:names[i]==='其他'?'#52c41a':palette[i%palette.length],borderRadius:[6,6,0,0]}};
+    })
+  }]
+});
+
+// Test 2: series-level callback
+echarts.init(document.getElementById('t2')).setOption({
+  xAxis:{type:'category',data:names},
+  yAxis:{type:'value'},
+  series:[{
+    type:'bar',
+    data:values,
+    itemStyle:{
+      color:function(params){
+        return names[params.dataIndex]==='其他'?'#52c41a':palette[params.dataIndex%palette.length];
+      },
+      borderRadius:[6,6,0,0]
+    }
+  }]
+});
+
+// Test 3: data item with direct color property
+echarts.init(document.getElementById('t3')).setOption({
+  xAxis:{type:'category',data:names},
+  yAxis:{type:'value'},
+  series:[{
+    type:'bar',
+    data:values.map(function(v,i){
+      return {value:v,color:names[i]==='其他'?'#52c41a':palette[i%palette.length],itemStyle:{borderRadius:[6,6,0,0]}};
+    })
+  }]
+});
+
+// Test 4: color option + colorBy:data
+echarts.init(document.getElementById('t4')).setOption({
+  color:names.map(function(n,i){return n==='其他'?'#52c41a':palette[i%palette.length]}),
+  xAxis:{type:'category',data:names},
+  yAxis:{type:'value'},
+  series:[{
+    type:'bar',
+    colorBy:'data',
+    data:values,
+    itemStyle:{borderRadius:[6,6,0,0]}
+  }]
+});
+</script>
+</body>
+</html>
