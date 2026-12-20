@@ -116,17 +116,18 @@
 | 领域 | 主要表 |
 |---|---|
 | 账号与审计 | `users`、`operation_logs` |
-| 商机 | `opportunities`、`opportunity_progress_history`、`comments`、`reviews`、`key_archives`、`promotion_logs` |
-| 普通商机 | 普通商机表、`promotion_logs` |
+| 商机 | `opportunities`（`type` 区分重点/普通）、`opportunity_progress_history`、`comments`、`reviews`、`promotion_logs` |
+| 普通商机 | 复用 `opportunities`（`type='normal'`）、`promotion_logs` |
 | 自定义字段 | `custom_fields`、`opportunity_custom_field_values` |
-| 产品 | 销售品 / 产品表 |
+| 产品 | `products` |
 | 待办 | `todos`、`todo_followups`、`key_todos`、`key_todo_followups` |
 | 导入与复核 | `import_batches`、`review_opportunities` |
 | 规则 | `level_rules`、`risk_rules`、`key_opportunity_rules` |
-| AI | `ai_settings`、AI 报告相关表 |
+| 快照与归档 | `key_opportunity_archives`（重点商机周存档）、`opportunity_snapshots`（早期快照设计，备用）、`risk_scan_logs` |
+| AI | `ai_reports`、`ai_settings` |
 | 导出 | `export_tasks` |
 
-> 准确字段定义以 `database/init.sql`、`database/migrate_*.sql` 与 `server/src/models/index.js` 为准。
+> 准确字段定义以 `database/init.sql` 与 `server/src/models/index.js` 为准（`database/migrate_*.sql` 仅为旧库升级脚本）。
 
 ## 7. 扩展点与已知限制
 

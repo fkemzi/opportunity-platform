@@ -478,3 +478,162 @@ CREATE TABLE IF NOT EXISTS `ai_settings` (
   `updated_at` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   UNIQUE KEY `uk_setting_key` (`setting_key`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='AI 配置表';
+
+-- ----------------------------
+-- 19. 商机升级日志表
+-- ----------------------------
+CREATE TABLE IF NOT EXISTS `promotion_logs` (
+  `id` VARCHAR(36) PRIMARY KEY,
+  `opportunity_id` VARCHAR(36) NOT NULL COMMENT '商机ID',
+  `opportunity_name` VARCHAR(200) NOT NULL COMMENT '商机名称（升级时快照）',
+  `customer_name` VARCHAR(200) COMMENT '客户名称',
+  `operator_id` VARCHAR(36) COMMENT '操作人ID',
+  `operator_name` VARCHAR(100) COMMENT '操作人姓名',
+  `promoted_at` DATETIME NOT NULL COMMENT '升级时间',
+  `remarks` TEXT COMMENT '备注',
+  `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
+  INDEX `idx_opportunity_id` (`opportunity_id`),
+  INDEX `idx_operator_id` (`operator_id`),
+  INDEX `idx_promoted_at` (`promoted_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='商机升级日志表';
+
+-- ----------------------------
+-- 20. 重点商机判定规则表
+-- ----------------------------
+CREATE TABLE IF NOT EXISTS `key_opportunity_rules` (
+  `id` INT AUTO_INCREMENT PRIMARY KEY COMMENT '规则ID',
+  `name` VARCHAR(200) NOT NULL COMMENT '规则名称',
+  `field` VARCHAR(100) NOT NULL COMMENT '判定字段',
+  `operator` VARCHAR(50) NOT NULL COMMENT '操作符: >=, <=, >, <, =, !=, in, notIn, contains, notContains',
+  `value` VARCHAR(500) NOT NULL COMMENT '判定值，多值用逗号分隔',
+  `logic` VARCHAR(20) DEFAULT 'AND' COMMENT '与上一条规则的关系: AND, OR',
+  `priority` INT DEFAULT 0 COMMENT '优先级，数字越大优先级越高',
+  `enabled` TINYINT(1) DEFAULT 1 COMMENT '是否启用 0:禁用 1:启用',
+  `remark` TEXT COMMENT '规则说明',
+  `created_by` VARCHAR(50) DEFAULT NULL COMMENT '创建人',
+  `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX `idx_enabled` (`enabled`),
+  INDEX `idx_priority` (`priority`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='重点商机判定规则表';
+
+-- ----------------------------
+-- 21. 风险判定规则表
+-- ----------------------------
+CREATE TABLE IF NOT EXISTS `risk_rules` (
+  `id` INT AUTO_INCREMENT PRIMARY KEY COMMENT '规则ID',
+  `name` VARCHAR(200) NOT NULL COMMENT '规则名称',
+  `type` VARCHAR(50) NOT NULL COMMENT '风险类型，取值见 server/src/routes/risk.js 顶部说明',
+  `field` VARCHAR(100) DEFAULT NULL COMMENT '判定字段',
+  `operator` VARCHAR(50) DEFAULT NULL COMMENT '操作符',
+  `value` VARCHAR(500) DEFAULT NULL COMMENT '判定值',
+  `params` JSON COMMENT '额外参数，如天数、百分比等',
+  `level` VARCHAR(20) DEFAULT 'medium' COMMENT '风险等级: high, medium, low',
+  `enabled` TINYINT(1) DEFAULT 1 COMMENT '是否启用 0:禁用 1:启用',
+  `remark` TEXT COMMENT '规则说明',
+  `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX `idx_enabled` (`enabled`),
+  INDEX `idx_type` (`type`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='风险判定规则表';
+
+-- ----------------------------
+-- 22. 商机周快照表（早期按周快照设计，当前业务未使用，保留表结构备用）
+-- ----------------------------
+CREATE TABLE IF NOT EXISTS `opportunity_snapshots` (
+  `id` INT AUTO_INCREMENT PRIMARY KEY,
+  `opportunity_id` VARCHAR(36) NOT NULL COMMENT '原商机ID（opportunities.id）',
+  `week_number` VARCHAR(10) NOT NULL COMMENT '周次，如 2025-W01',
+  `snapshot_date` DATE NOT NULL COMMENT '快照日期',
+  `data` JSON NOT NULL COMMENT '商机数据快照',
+  `stage` VARCHAR(50) DEFAULT NULL COMMENT '快照时的阶段',
+  `predicted_amount` DECIMAL(15,2) DEFAULT 0 COMMENT '快照时的金额',
+  `level` VARCHAR(10) DEFAULT NULL COMMENT '快照时的级别',
+  `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
+  INDEX `idx_week` (`week_number`),
+  INDEX `idx_opportunity` (`opportunity_id`),
+  INDEX `idx_date` (`snapshot_date`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='商机周快照表';
+
+-- ----------------------------
+-- 23. 重点商机按周存档表
+-- 每周对 status=1 且 type=key 的商机做一次全字段快照，便于回溯与历史对比
+-- ----------------------------
+CREATE TABLE IF NOT EXISTS `key_opportunity_archives` (
+  `id` INT AUTO_INCREMENT PRIMARY KEY,
+  `opportunity_id` VARCHAR(36) NOT NULL COMMENT '原商机ID（opportunities.id）',
+  `week_number` VARCHAR(10) NOT NULL COMMENT 'ISO 周次，例如 2025-W28',
+  `snapshot_date` DATE NOT NULL COMMENT '快照日期（周日）',
+  `name` VARCHAR(200) NOT NULL COMMENT '商机名称',
+  `customer_name` VARCHAR(200) DEFAULT NULL COMMENT '客户名称',
+  `region` VARCHAR(100) DEFAULT NULL COMMENT '大区',
+  `province` VARCHAR(100) DEFAULT NULL COMMENT '省份',
+  `level` VARCHAR(10) DEFAULT NULL COMMENT '级别',
+  `stage` VARCHAR(50) DEFAULT NULL COMMENT '项目阶段',
+  `predicted_amount` DECIMAL(15,2) DEFAULT 0 COMMENT '预计签约金额',
+  `profit` DECIMAL(15,2) DEFAULT 0 COMMENT '预计毛利',
+  `owner_id` VARCHAR(100) DEFAULT NULL COMMENT '所属人（姓名或用户ID）',
+  `presales_owner` VARCHAR(100) DEFAULT NULL COMMENT '主责售前',
+  `expected_close_date` VARCHAR(20) DEFAULT NULL COMMENT '签单预测',
+  `project_risk` VARCHAR(50) DEFAULT NULL COMMENT '项目风险',
+  `current_progress` TEXT COMMENT '最新进展',
+  `next_plan` TEXT COMMENT '下步计划',
+  `risk_description` TEXT COMMENT '风险描述',
+  `risk_measures` TEXT COMMENT '风险应对措施',
+  `snapshot` JSON NOT NULL COMMENT '完整快照数据',
+  `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY `uk_opp_week` (`opportunity_id`, `week_number`),
+  INDEX `idx_week` (`week_number`),
+  INDEX `idx_snapshot_date` (`snapshot_date`),
+  INDEX `idx_level` (`level`),
+  INDEX `idx_region` (`region`),
+  INDEX `idx_owner` (`owner_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='重点商机按周存档表';
+
+-- ----------------------------
+-- 24. 风险扫描执行日志表
+-- ----------------------------
+CREATE TABLE IF NOT EXISTS `risk_scan_logs` (
+  `id` INT AUTO_INCREMENT PRIMARY KEY,
+  `scan_date` DATETIME NOT NULL COMMENT '扫描时间',
+  `scanned_count` INT DEFAULT 0 COMMENT '扫描商机数',
+  `matched_count` INT DEFAULT 0 COMMENT '命中规则数',
+  `created_todo_count` INT DEFAULT 0 COMMENT '生成的待办数',
+  `details` JSON COMMENT '命中详情 JSON',
+  `trigger_type` VARCHAR(50) DEFAULT 'cron' COMMENT '触发方式: cron / manual',
+  `operator_id` VARCHAR(36) DEFAULT NULL COMMENT '操作人ID',
+  `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
+  INDEX `idx_scan_date` (`scan_date`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='风险扫描执行日志表';
+
+-- ----------------------------
+-- 25. 默认判定规则（按规则名称判重，重复执行 init.sql 不会重复插入）
+-- 说明：仅初始化 server/src/routes/risk.js 已实现的风险类型
+-- ----------------------------
+INSERT INTO `key_opportunity_rules` (`name`, `field`, `operator`, `value`, `logic`, `priority`, `enabled`, `remark`)
+SELECT '金额>=100万', 'predictedAmount', '>=', '100', 'AND', 100, 1, '预测签约金额大于等于100万元'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `key_opportunity_rules` WHERE `name` = '金额>=100万');
+
+INSERT INTO `key_opportunity_rules` (`name`, `field`, `operator`, `value`, `logic`, `priority`, `enabled`, `remark`)
+SELECT '级别S/A', 'level', 'in', 'S,A', 'AND', 90, 1, '商机级别为S或A'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `key_opportunity_rules` WHERE `name` = '级别S/A');
+
+INSERT INTO `key_opportunity_rules` (`name`, `field`, `operator`, `value`, `logic`, `priority`, `enabled`, `remark`)
+SELECT '非终态', 'stage', 'notIn', '赢单,输单', 'AND', 80, 1, '商机尚未结束'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `key_opportunity_rules` WHERE `name` = '非终态');
+
+INSERT INTO `risk_rules` (`name`, `type`, `field`, `operator`, `value`, `params`, `level`, `enabled`, `remark`)
+SELECT '阶段停滞', 'stage_stagnant', 'stageUpdateDate', '<', 'NOW', '{"days": 14}', 'high', 1, '阶段超过14天未更新'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `risk_rules` WHERE `name` = '阶段停滞');
+
+INSERT INTO `risk_rules` (`name`, `type`, `field`, `operator`, `value`, `params`, `level`, `enabled`, `remark`)
+SELECT '未跟进', 'no_followup', 'lastFollowUpDate', '<', 'NOW', '{"days": 7}', 'medium', 1, '超过7天未跟进'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `risk_rules` WHERE `name` = '未跟进');
+
+INSERT INTO `risk_rules` (`name`, `type`, `field`, `operator`, `value`, `params`, `level`, `enabled`, `remark`)
+SELECT '大额商机', 'amount_large', 'predictedAmount', '>=', '5000000', '{"minAmount": 5000000}', 'medium', 1, '预测签约金额不低于500万元（minAmount 单位为元）'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `risk_rules` WHERE `name` = '大额商机');
+
+INSERT INTO `risk_rules` (`name`, `type`, `field`, `operator`, `value`, `params`, `level`, `enabled`, `remark`)
+SELECT '预估毛利率偏低', 'gross_margin_rate_low', 'grossMarginRate', '<=', '15', NULL, 'medium', 1, '税前预估毛利率（profit/predictedAmount）不高于15%，阈值由 risk.js 固定'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `risk_rules` WHERE `name` = '预估毛利率偏低');

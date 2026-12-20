@@ -60,7 +60,7 @@
 ├── database/
 │   ├── init.sql                # 初始建库建表脚本
 │   ├── seed.sql                # 演示数据（虚构内容）
-│   └── migrate_*.sql           # 增量变更脚本
+│   └── migrate_*.sql           # 旧库增量升级脚本（仅升级旧库时使用）
 ├── docs/
 │   └── ARCHITECTURE.md         # 架构与模块设计说明
 ├── package.json                # 根工作区脚本
@@ -128,9 +128,9 @@ ADMIN_EMPLOYEE_ID=admin ADMIN_PASSWORD=你的密码 pnpm smoke
 
 ## 数据库脚本
 
-- `database/init.sql`：建库 + 完整表结构（17 张表：用户、商机、进展历史、自定义字段、评论、复核、操作日志、导出任务、级别规则、销售品、待办与跟进、重点商机待办与跟进、AI 报告与 AI 配置）
+- `database/init.sql`：建库 + 完整表结构（23 张表：用户、商机、进展历史、自定义字段、评论、复核、操作日志、导出任务、级别规则、销售品、待办与跟进、重点商机待办与跟进、AI 报告与 AI 配置、商机升级日志、重点商机判定规则、风险判定规则、商机周快照、重点商机周存档、风险扫描日志），并幂等写入默认判定规则，可重复执行
 - `database/seed.sql`：虚构演示数据（用户、商机、进展历史、评论、评审、自定义字段、级别规则），可重复执行
-- `database/migrate_*.sql`：按文件名顺序执行的历史增量脚本（仅用于升级旧库；新库直接执行 `init.sql` 即可）
+- `database/migrate_*.sql`：仅保留旧库升级用的增量脚本（`migrate_add_type_column.sql` → `migrate_l1l2.sql`；新库直接执行 `init.sql` 即可，无需执行）
 - 导入复核批次相关的 `import_batches`、`review_opportunities` 表由应用启动时的迁移逻辑（`server/src/migrations/`）自动创建
 
 ## 演示数据与账号
