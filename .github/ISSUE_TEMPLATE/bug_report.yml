@@ -1,0 +1,68 @@
+name: 问题反馈
+description: 报告 Bug 或异常行为
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈！提交前请确认已搜索过现有 Issue。**请勿粘贴真实客户数据、密钥或内网地址。**
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: 问题描述
+      description: 发生了什么？期望的结果是什么？
+      placeholder: 清晰描述现象与预期差异
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: 复现步骤
+      description: 尽量提供可复现的操作步骤或请求示例（可用 demo 数据）
+      placeholder: |
+        1. 执行 ...
+        2. 调用 POST /api/...
+        3. 观察到 ...
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: 涉及模块
+      multiple: true
+      options:
+        - 认证与权限
+        - 重点商机 / 普通商机
+        - 导入与复核流水线
+        - 风险规则 / 待办
+        - 看板 / 统计 / 周报
+        - AI 分析报告
+        - 数据库脚本
+        - CI / 工具链
+        - 文档
+        - 其他
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: 运行环境
+      placeholder: "OS / Node / pnpm / MySQL / Redis 版本"
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: 相关日志或报错
+      description: 服务端日志、接口响应或截图（注意脱敏）
+      render: shell
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: 自查
+      options:
+        - label: 我已确认内容不含真实敏感数据或凭据
+          required: true
+        - label: 我已搜索过现有 Issue，未发现重复
+          required: true

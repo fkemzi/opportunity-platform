@@ -64,7 +64,10 @@
 │   ├── seed.sql                # 演示数据（虚构内容）
 │   └── migrate_*.sql           # 旧库增量升级脚本（仅升级旧库时使用）
 ├── docs/
-│   └── ARCHITECTURE.md         # 架构与模块设计说明
+│   ├── ARCHITECTURE.md         # 架构与模块设计说明
+│   └── API.md                  # 接口约定与模块接口概览
+├── .github/                    # CI 工作流、Issue / PR 模板
+├── CONTRIBUTING.md             # 贡献指南
 ├── package.json                # 根工作区脚本
 ├── pnpm-workspace.yaml
 ├── .prettierrc
@@ -165,11 +168,13 @@ ADMIN_EMPLOYEE_ID=admin ADMIN_PASSWORD=你的密码 pnpm smoke
 ## 文档
 
 - [架构与模块设计](docs/ARCHITECTURE.md)
+- [API 概览](docs/API.md)
+- [贡献指南](CONTRIBUTING.md)
 
 ## 路线图
 
 - [ ] 前端工程重构并以源码纳入仓库
-- [ ] 自动化测试与 CI 流水线
+- [x] 自动化测试与 CI 流水线
 - [ ] 数据库版本化迁移工具
 - [ ] OpenAPI / Swagger 接口文档
 - [ ] CRM 商机自动同步

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 查看文档
+    url: https://github.com/fkemzi/opportunity-platform/blob/main/README.md
+    about: 部署、环境变量与演示数据说明
+  - name: 架构与接口说明
+    url: https://github.com/fkemzi/opportunity-platform/tree/main/docs
+    about: 架构设计与 API 概览
