@@ -13,6 +13,5 @@ ADD COLUMN `promoted_by` CHAR(36) DEFAULT NULL COMMENT '升级操作人' AFTER `
 -- 为所有现有商机设置默认type
 UPDATE opportunities SET `type` = 'key' WHERE `type` IS NULL;
 
--- 可选：添加索引优化查询
-CREATE INDEX idx_opportunities_type ON opportunities(`type`);
+-- 可选：添加索引优化查询（单列 type 索引已被联合索引前缀覆盖，不再重复创建）
 CREATE INDEX idx_opportunities_type_status ON opportunities(`type`, `status`);

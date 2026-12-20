@@ -128,10 +128,10 @@ ADMIN_EMPLOYEE_ID=admin ADMIN_PASSWORD=你的密码 pnpm smoke
 
 ## 数据库脚本
 
-- `database/init.sql`：建库 + 基础表结构（用户、商机、进展历史、自定义字段、评论、复核、操作日志、导出任务、级别规则）
+- `database/init.sql`：建库 + 完整表结构（17 张表：用户、商机、进展历史、自定义字段、评论、复核、操作日志、导出任务、级别规则、销售品、待办与跟进、重点商机待办与跟进、AI 报告与 AI 配置）
 - `database/seed.sql`：虚构演示数据（用户、商机、进展历史、评论、评审、自定义字段、级别规则），可重复执行
-- `database/migrate_*.sql`：按文件名顺序执行的历史增量脚本
-- 部分扩展表由应用启动时的迁移逻辑（`server/src/migrations/`）自动补齐
+- `database/migrate_*.sql`：按文件名顺序执行的历史增量脚本（仅用于升级旧库；新库直接执行 `init.sql` 即可）
+- 导入复核批次相关的 `import_batches`、`review_opportunities` 表由应用启动时的迁移逻辑（`server/src/migrations/`）自动创建
 
 ## 演示数据与账号
 
