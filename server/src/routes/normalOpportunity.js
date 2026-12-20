@@ -1,5 +1,5 @@
 import express from 'express'
-import { Opportunity, User, PromotionLog, sequelize } from '../models/index.js'
+import { Opportunity, User, PromotionLog, ReviewOpportunity, sequelize } from '../models/index.js'
 import { v4 as uuidv4 } from 'uuid'
 import { Op } from 'sequelize'
 import { logOperation } from './operationLog.js'
@@ -734,17 +734,27 @@ router.post('/:id([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/
 
     // 手动升级 - 同步拷贝到复核商机列表
     try {
-      // 先尝试新增，若已存在则跳过（INSERT IGNORE）
-      await sequelize.query(
-        `INSERT IGNORE INTO review_opportunities SELECT o.*, '待复核' FROM opportunities o WHERE o.id = ?`,
-        { replacements: [id] }
-      )
-      // 若复核商机中已存在且状态为「已通过」，则重置为「已选中」让其重新进入复核流程
-      const [updated] = await sequelize.query(
-        `UPDATE review_opportunities SET review_status = 'selected', updated_at = NOW() WHERE id = ? AND review_status = 'approved'`,
-        { replacements: [id] }
-      )
-      if (updated && updated.affectedRows > 0) {
+      // 复核池记录与商机共用同一 id；已存在则跳过
+      const existingReview = await ReviewOpportunity.findByPk(id)
+      if (!existingReview) {
+        // 只拷贝两张表同名的业务字段（review_opportunities 没有 owner_id 等字段，不能 SELECT o.* 整行拷贝）
+        const payload = {}
+        for (const attr of Object.keys(ReviewOpportunity.rawAttributes)) {
+          if (['id', 'batchId', 'reviewStatus', 'reviewType', 'createdAt', 'updatedAt'].includes(attr)) continue
+          const value = opportunity.get(attr)
+          if (value !== undefined) payload[attr] = value
+        }
+        await ReviewOpportunity.create({
+          ...payload,
+          id,
+          batchId: opportunity.reviewBatchId || 'manual-promote',
+          reviewType: '待复核',
+          reviewStatus: 'pending',
+          createdBy: userId,
+        })
+      } else if (existingReview.reviewStatus === 'approved') {
+        // 若复核商机中已存在且状态为「已通过」，则重置为「已选中」让其重新进入复核流程
+        await existingReview.update({ reviewStatus: 'selected' })
         console.log('手动升级商机 - 复核商机状态已从「已通过」重置为「已选中」')
       }
       console.log('手动升级商机 - 已拷贝到复核商机列表')

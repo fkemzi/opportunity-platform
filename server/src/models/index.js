@@ -180,6 +180,8 @@ export const ProgressHistory = sequelize.define(
   {
     tableName: 'opportunity_progress_history',
     timestamps: true,
+    createdAt: 'created_at',
+    updatedAt: false,
     underscored: true,
   }
 )

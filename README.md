@@ -105,6 +105,8 @@ ADMIN_EMPLOYEE_ID=admin ADMIN_PASSWORD=你的密码 pnpm smoke
 # 可选：BASE_URL=http://localhost:3001
 ```
 
+> 冒烟测试覆盖健康检查、登录与鉴权、商机/销售品/待办 CRUD、看板与统计接口、风险扫描等。登录限流用例依赖本机 `redis-cli` 与运行中的 Redis，缺失时会自动跳过（服务端在 Redis 不可用时按设计降级放行限流）。
+
 > 前端尚未纳入本仓库。后端启动时会尝试托管 `client/dist` 静态资源；目录不存在时仅提供 API，不影响接口调试。
 
 ## 环境变量

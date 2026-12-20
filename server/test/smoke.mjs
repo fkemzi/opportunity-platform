@@ -8,17 +8,19 @@
  *
  * 测试覆盖：
  *   - 健康检查
- *   - 登录（成功 + 失败 + 限流）
+ *   - 登录（成功 + 失败；Redis 可用且有 redis-cli 时含限流）
  *   - /me 带/不带 token
- *   - 商机 CRUD（创建/读/改/关/恢复/删）
+ *   - 商机 CRUD（创建/读/改/进展/关/恢复/删）
  *   - 销售品 CRUD
  *   - 待办 CRUD
- *   - 统计接口
+ *   - 看板概览与商机统计接口
  *   - 升级日志
  *   - 路由冲突防护（非 UUID）
  */
 import assert from 'node:assert/strict'
-import { spawn } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
+
+const HAS_REDIS_CLI = spawnSync('redis-cli', ['--version'], { stdio: 'ignore' }).status === 0
 
 const BASE = process.env.BASE_URL || 'http://localhost:3001'
 const ADMIN = { employeeId: process.env.ADMIN_EMPLOYEE_ID || 'admin', password: process.env.ADMIN_PASSWORD || '' }
@@ -27,16 +29,19 @@ if (!ADMIN.password) {
   process.exit(1)
 }
 
-// 清理 Redis 限流 key，避免测试间累积触发限流
+// 清理 Redis 限流 key，避免测试间累积触发限流（无 redis-cli 时静默跳过）
 async function clearLoginLimit() {
+  if (!HAS_REDIS_CLI) return
   await new Promise((resolve) => {
     const proc = spawn('redis-cli', ['-p', '6379', '--scan', '--pattern', 'login:fail:*'])
     let keys = ''
+    proc.on('error', () => resolve())
     proc.stdout.on('data', (d) => (keys += d.toString()))
     proc.on('close', () => {
       const arr = keys.split('\n').filter(Boolean)
       if (arr.length === 0) return resolve()
       const del = spawn('redis-cli', ['-p', '6379', 'DEL', ...arr])
+      del.on('error', () => resolve())
       del.on('close', resolve)
     })
   })
@@ -44,6 +49,7 @@ async function clearLoginLimit() {
 
 let pass = 0
 let fail = 0
+let skip = 0
 
 // 存储从登录 response 中提取的 CSRF token
 let _csrfToken = ''
@@ -90,6 +96,7 @@ async function group(name, fn) {
 
 const tests = async () => {
   let token = ''
+  let adminUserId = ''
   let oppId = ''
   let todoId = ''
   let productId = ''
@@ -120,9 +127,15 @@ const tests = async () => {
 
     const r4 = await http('GET', '/api/auth/me', { token })
     await expect(r4.status === 200 && r4.body?.data?.id, '/me with token -> 200')
+    adminUserId = r4.body?.data?.id || ''
   })
 
   await group('Rate limit', async () => {
+    if (!HAS_REDIS_CLI) {
+      skip++
+      console.log('  - 跳过：未找到 redis-cli（服务端在 Redis 不可用时按设计降级放行登录限流）')
+      return
+    }
     // 限流测试：连续失败 12 次，第 11 次起 429
     await clearLoginLimit()
     let saw429 = false
@@ -151,7 +164,7 @@ const tests = async () => {
         stage: '1-发现商机',
         level: '公司级',
         region: '华东',
-        ownerId: '管理员',
+        ownerId: adminUserId,
         presalesOwner: '测试售前',
         contractPath: '直签',
         requirementScenario: 'smoke需求',
@@ -222,14 +235,14 @@ const tests = async () => {
   })
 
   await group('Statistics', async () => {
-    const r1 = await http('GET', '/api/statistics/overview', { token })
-    await expect(r1.status === 200, 'GET /statistics/overview -> 200')
+    const r1 = await http('GET', '/api/dashboard/overview', { token })
+    await expect(r1.status === 200, 'GET /dashboard/overview -> 200', `status=${r1.status}`)
 
-    const r2 = await http('GET', '/api/statistics/trend/weekly', { token })
-    await expect(r2.status === 200, 'GET /statistics/trend/weekly -> 200 (dayjs plugin)')
+    const r2 = await http('GET', '/api/opportunities/statistics', { token })
+    await expect(r2.status === 200, 'GET /opportunities/statistics -> 200 (dayjs plugin)', `status=${r2.status}`)
 
-    const r3 = await http('GET', '/api/statistics/funnel', { token })
-    await expect(r3.status === 200, 'GET /statistics/funnel -> 200')
+    const r3 = await http('GET', '/api/opportunities/statistics/insights', { token })
+    await expect(r3.status === 200, 'GET /opportunities/statistics/insights -> 200', `status=${r3.status}`)
   })
 
   await group('Product CRUD', async () => {
@@ -288,7 +301,7 @@ const tests = async () => {
     await expect(r3.status === 200, 'GET /rules/risk-rules -> 200')
   })
 
-  console.log(`\n--- pass=${pass} fail=${fail} ---`)
+  console.log(`\n--- pass=${pass} fail=${fail} skip=${skip} ---`)
   process.exit(fail === 0 ? 0 : 1)
 }
 
