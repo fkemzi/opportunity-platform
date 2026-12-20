@@ -20,16 +20,22 @@ mysql -uroot -p < database/seed.sql
 # 3. 配置环境变量（复制模板后按需修改）
 cp server/.env.example server/.env
 
-# 4. 构建 shared 并启动后端
+# 4. 构建 shared 并启动后端（端口 3001）
 pnpm build:shared
 pnpm dev
+
+# 5. 另开终端启动前端开发服务器（端口 5173，/api 代理到 3001）
+pnpm dev:client
 ```
+
+前端位于 `client/`（React 18 + TypeScript + Vite + Ant Design 5 + AG Grid + Recharts）。生产构建由 `pnpm build` 一并完成，Express 会托管 `client/dist`。
 
 ## 提交前检查
 
 ```bash
-pnpm lint          # 必须 0 error（warning 不阻塞）
-pnpm build:shared  # 修改 shared/src 后必须重新构建
+pnpm lint          # 后端 ESLint，必须 0 error（warning 不阻塞）
+pnpm typecheck     # 前端 TypeScript 类型检查
+pnpm build         # 构建 shared 与 client（tsc --noEmit && vite build）
 pnpm smoke         # 启动服务后运行，需设置 ADMIN_PASSWORD
 ```
 
@@ -61,7 +67,8 @@ CI 会在每个 PR 上以 MySQL 8 + Redis 7 自动执行以上流程（见 `.git
 
 ## 代码风格
 
-- 遵循现有 ESLint / Prettier 配置（`server/.eslintrc.cjs`、`.prettierrc`）
+- 遵循现有实际风格（后端 `server/.eslintrc.cjs`，前端 `client/tsconfig.json` 开启 `strict`，统一 `.prettierrc`）
+- 前端接口调用统一走 `client/src/api/index.ts`（已内置 Cookie/Bearer 与 CSRF 头处理），页面中用 `getErrorMessage` 处理报错提示
 - 接口返回保持统一结构 `{ code, message, data }`
 - 路由新增前确认前缀与挂载顺序（如 `/api/opportunities/normal` 必须先于 `/api/opportunities` 注册）
 

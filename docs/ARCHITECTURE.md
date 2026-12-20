@@ -1,13 +1,13 @@
 # 架构与模块设计
 
-本文档描述当前仓库（后端 + 共享包 + 数据库脚本）的整体架构、核心流程与扩展点。前端工程重构完成后将在此补充前后端交互视图。
+本文档描述当前仓库（前端 SPA + 后端服务 + 共享包 + 数据库脚本）的整体架构、核心流程与扩展点。
 
 ## 1. 总体架构
 
 ```
 ┌──────────────┐      HTTPS / JSON       ┌──────────────────────────────┐
 │  浏览器 SPA   │  Cookie / Bearer + CSRF │        Express 应用           │
-│ (前端重构中)  │ ◀─────────────────────▶ │  server/src/app.js           │
+│ (client/)    │ ◀─────────────────────▶ │  server/src/app.js           │
 └──────────────┘                         │                              │
                                          │  routes → services → models  │
                                          └──────┬───────────┬───────────┘
@@ -24,7 +24,7 @@
 ```
 
 - 单进程 Node.js 服务，同时承担 API 与定时任务；生产环境建议通过 systemd / PM2 守护。
-- 前端构建产物存在时由 Express 静态托管 `client/dist`，否则仅暴露 API。
+- 前端 SPA 源码位于 `client/`（React 18 + TypeScript + Vite + Ant Design 5 + AG Grid + Recharts），`pnpm build` 生成 `client/dist` 后由 Express 静态托管并做 SPA 回退；开发期 `pnpm dev:client` 通过 Vite 将 `/api` 代理到 `localhost:3001`。
 - Redis 为**可选增强**：用于 Token/数据缓存、登录限流、定时任务分布式锁；连接失败时相关能力降级，不影响主流程。
 
 ## 2. 后端分层
@@ -70,7 +70,7 @@
 ```
 
 - 导入支持中文列名映射与阶段/级别值归一化；上传文件与导入日志落地于 `UPLOAD_DIR`、`import_logs/`。
-- 批次与复核状态在前端「导入复核」页面流转（前端重构后提供界面，接口已就绪）。
+- 批次与复核状态在前端「复核流水线」页面流转（`client/src/pages/ReviewPipelinePage.tsx`）。
 
 ### 4.3 规则与风险
 
@@ -133,4 +133,4 @@
 
 - **AI 供应商扩展**：在 `server/src/services/llmClient.js` 增加兼容 OpenAI Chat Completions 的端点即可。
 - **新增业务模块**：按 `routes → services → models` 分层添加，并在 `app.js` 挂载路由。
-- **待改进**：导入去重与规则引擎可拆分为独立服务；`key_*` 双表待收敛；数据库迁移目前为手工脚本；缺少自动化测试与 CI；前端源码待重构入库。
+- **待改进**：导入去重与规则引擎可拆分为独立服务；`key_*` 双表待收敛；数据库迁移目前为手工脚本；前端测试覆盖率待提升。

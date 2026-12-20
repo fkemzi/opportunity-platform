@@ -2,16 +2,20 @@
   "name": "opportunity-platform",
   "version": "1.0.0",
   "private": true,
-  "description": "商机管理与协同推进平台：后端 API、共享类型与数据库脚本",
+  "description": "商机管理与协同推进平台：后端 API、前端 SPA、共享类型与数据库脚本",
   "packageManager": "pnpm@9.15.4",
   "engines": {
     "node": ">=18"
   },
   "scripts": {
     "build:shared": "pnpm --filter @project/shared build",
+    "build:client": "pnpm --filter @project/client build",
+    "build": "pnpm build:shared && pnpm build:client",
     "dev": "pnpm build:shared && pnpm --filter opportunity-management-server dev",
-    "start": "pnpm build:shared && pnpm --filter opportunity-management-server start",
+    "dev:client": "pnpm build:shared && pnpm --filter @project/client dev",
+    "start": "pnpm build && pnpm --filter opportunity-management-server start",
     "lint": "pnpm --filter opportunity-management-server lint",
+    "typecheck": "pnpm --filter @project/client typecheck",
     "smoke": "pnpm --filter opportunity-management-server test"
   }
 }

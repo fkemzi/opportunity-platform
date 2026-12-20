@@ -4,7 +4,7 @@
 
 面向销售管理场景的商机运营平台：解决商机数据分散、跟进不及时、跨部门协同效率低的问题，提供重点/普通商机的看板管理、Excel 导入复核流水线、待办跟进、风险规则、周报存档与 AI 分析报告等能力。核心定位为 **「数据导入/手工维护 + 规则与 AI 辅助 + 人工协同干预」**。
 
-> **仓库状态**：当前包含 **后端服务（`server/`）+ 共享类型包（`shared/`）+ 数据库脚本（`database/`）**。前端（React 18 + Ant Design 5 + AG Grid）正在重构，完成后以源码形式纳入本仓库。
+> **仓库状态**：当前包含 **后端服务（`server/`）+ 前端 SPA（`client/`，React 18 + TypeScript + Ant Design 5 + AG Grid + Recharts）+ 共享类型包（`shared/`）+ 数据库脚本（`database/`）**，前端源码已完整纳入本仓库。
 
 ## 功能特性
 
@@ -35,6 +35,7 @@
 | 任务调度 | node-cron |
 | 文件处理 | exceljs（Excel 导入/导出）、multer（上传） |
 | 共享包 | TypeScript（`@project/shared`） |
+| 前端 | React 18 + TypeScript + Vite 5 + Ant Design 5 + AG Grid 32 + Recharts |
 | 工程 | pnpm workspace |
 
 ## 目录结构
@@ -50,11 +51,21 @@
 │   │   ├── models/             # Sequelize 模型定义（集中注册）
 │   │   ├── middlewares/        # JWT 鉴权、管理员校验、统一错误处理
 │   │   ├── jobs/               # node-cron 定时任务
-│   │   ├── migrations/         # 启动时执行的修复性迁移
+│   │   ├── migrations/         # 手动执行的增量/修复迁移脚本
 │   │   ├── templates/          # 报告 HTML 模板
 │   │   └── utils/              # Cookie/CSRF 工具
 │   ├── test/smoke.mjs          # 端到端冒烟测试（零依赖）
 │   ├── .env.example            # 环境变量模板
+│   └── package.json
+├── client/                     # @project/client：前端 SPA（React + TypeScript + Vite）
+│   ├── src/
+│   │   ├── api/index.ts        # Axios 封装（CSRF、Bearer、错误处理）与接口定义
+│   │   ├── layout/             # 侧边栏 + 顶栏布局
+│   │   ├── pages/              # 工作台、商机、复核流水线、待办、风险、规则、周报、AI 报告等
+│   │   ├── components/         # 通用组件（DataGrid、指标卡、状态标签等）
+│   │   ├── auth.tsx            # 登录态、RequireAuth / RequireAdmin
+│   │   └── utils.ts            # 格式化与常量映射
+│   ├── vite.config.ts          # 开发代理 /api → 后端，构建输出 dist/
 │   └── package.json
 ├── shared/                     # @project/shared：前后端共享的类型、枚举、API 路径常量
 │   ├── src/
@@ -90,17 +101,27 @@ cp server/.env.example server/.env
 mysql -u root -p < database/init.sql
 mysql -u root -p opportunity_management < database/seed.sql   # 写入演示数据（推荐）
 
-# 4) 启动（先构建 shared，再启动后端）
-pnpm dev          # 开发模式：http://localhost:3001
-# 或生产模式
-pnpm start
+# 4) 构建并启动（shared → client → server）
+pnpm start        # 等价于 pnpm build && 启动后端；访问 http://localhost:3001
+```
+
+前后端分离开发：
+
+```bash
+# 终端 1：后端（端口 3001）
+pnpm dev
+
+# 终端 2：前端 Vite 开发服务器（端口 5173，代理 /api 到 3001）
+pnpm dev:client   # 访问 http://localhost:5173
 ```
 
 其他命令：
 
 ```bash
-pnpm lint         # ESLint 检查
+pnpm lint         # 后端 ESLint 检查
 pnpm build:shared # 仅构建共享类型包（修改 shared/src 后必须执行）
+pnpm build:client # 仅构建前端（tsc --noEmit && vite build → client/dist）
+pnpm typecheck    # 前端 TypeScript 类型检查
 ```
 
 冒烟测试（需先启动服务并准备可用账号）：
@@ -112,7 +133,7 @@ ADMIN_EMPLOYEE_ID=admin ADMIN_PASSWORD=你的密码 pnpm smoke
 
 > 冒烟测试覆盖健康检查、登录与鉴权、商机/销售品/待办 CRUD、看板与统计接口、风险扫描等。登录限流用例依赖本机 `redis-cli` 与运行中的 Redis，缺失时会自动跳过（服务端在 Redis 不可用时按设计降级放行限流）。测试过程中创建的商机/待办会在用例内清理，风险扫描新增的待办也会自动删除；但销售品为软删除（保留 `smoke-` 记录），风险扫描对商机写入的 `risk_reason`、扫描日志与操作日志为持久化记录，建议仅在本地或演示库运行。
 
-> 前端尚未纳入本仓库。后端启动时会尝试托管 `client/dist` 静态资源；目录不存在时仅提供 API，不影响接口调试。
+> **前端说明**：`pnpm build`（或 `pnpm start`）会生成 `client/dist`，后端自动托管该目录并支持 SPA 路由回退；未构建前端时仅提供 API，不影响接口调试。前端所有请求经 `/api` 走同源 Cookie + `X-XSRF-TOKEN`（Axios 拦截器自动附加）。
 
 ## 环境变量
 
@@ -173,7 +194,7 @@ ADMIN_EMPLOYEE_ID=admin ADMIN_PASSWORD=你的密码 pnpm smoke
 
 ## 路线图
 
-- [ ] 前端工程重构并以源码纳入仓库
+- [x] 前端工程重构并以源码纳入仓库
 - [x] 自动化测试与 CI 流水线
 - [ ] 数据库版本化迁移工具
 - [ ] OpenAPI / Swagger 接口文档
