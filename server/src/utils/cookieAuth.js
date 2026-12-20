@@ -9,13 +9,16 @@ const TOKEN_MAX_AGE_SEC = 7 * 24 * 60 * 60 // 7 天
 // 是否启用 cookie 鉴权（true 时登录会下发 Set-Cookie）
 export const COOKIE_AUTH_ENABLED = process.env.COOKIE_AUTH !== 'false'
 
+// HTTPS 部署（含生产环境或显式配置 COOKIE_SECURE=true）时 Cookie 仅通过 HTTPS 传输
+const COOKIE_SECURE = process.env.COOKIE_SECURE === 'true' || process.env.NODE_ENV === 'production'
+
 export function setAuthCookies(res, token) {
   if (!COOKIE_AUTH_ENABLED) return
-  // httpOnly + SameSite=Lax（dev/prod 同源都能带）+ Secure 仅 prod
+  // httpOnly + SameSite=Lax（dev/prod 同源都能带）+ Secure 仅 prod/显式开启
   res.cookie(TOKEN_COOKIE, token, {
     httpOnly: true,
     sameSite: 'lax',
-    secure: false,
+    secure: COOKIE_SECURE,
     maxAge: TOKEN_MAX_AGE_SEC * 1000,
     path: '/',
   })
@@ -24,7 +27,7 @@ export function setAuthCookies(res, token) {
   res.cookie(CSRF_COOKIE, csrf, {
     httpOnly: false,
     sameSite: 'lax',
-    secure: false,
+    secure: COOKIE_SECURE,
     maxAge: TOKEN_MAX_AGE_SEC * 1000,
     path: '/',
   })

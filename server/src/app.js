@@ -122,13 +122,6 @@ async function startServer() {
     const { ensureTableExists } = await import('./routes/operationLog.js')
     ensureTableExists().catch(e => console.warn('Operation log table init error:', e?.message))
 
-    // 启动时执行部署修复迁移（异步，不阻塞 listen）
-    import('./migrations/fix_deploy.mjs').then(m => {
-      console.log('Running deploy fix migration...')
-    }).catch(() => {
-      // migration 模块自带错误处理，这里仅 log
-    })
-
     app.listen(PORT, () => {
       console.log(`Server is running on port ${PORT}`)
     })

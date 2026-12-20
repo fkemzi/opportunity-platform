@@ -1,6 +1,7 @@
 /**
- * 部署环境缺陷修复迁移
- * 用法: node src/migrations/fix_deploy.mjs
+ * 旧库部署缺陷修复迁移（仅用于升级旧库时手动执行一次）
+ * 新库直接执行 database/init.sql 即包含完整结构，无需运行本脚本；服务启动时不会自动执行
+ * 用法: cd server && node src/migrations/fix_deploy.mjs
  */
 import mysql from 'mysql2/promise'
 import dotenv from 'dotenv'
@@ -188,7 +189,7 @@ async function run() {
         logic VARCHAR(20) DEFAULT 'AND',
         priority INT DEFAULT 0,
         remark TEXT,
-        enabled TINYINT DEFAULT 0,
+        enabled TINYINT DEFAULT 1,
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
         updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`
@@ -210,7 +211,7 @@ async function run() {
         value VARCHAR(500),
         params JSON,
         level VARCHAR(20) DEFAULT 'medium',
-        enabled TINYINT DEFAULT 0,
+        enabled TINYINT DEFAULT 1,
         remark TEXT,
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
         updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP

@@ -6,11 +6,9 @@
  * 核心流程: pending → selected → approved (写入重点商机)
  */
 import express from 'express'
-import { v4 as uuidv4 } from 'uuid'
-import { ReviewOpportunity, ImportBatch, Opportunity, User } from '../models/index.js'
+import { ReviewOpportunity, ImportBatch, User } from '../models/index.js'
 import { authMiddleware } from '../middlewares/auth.js'
 import { batchUpdateStatus, approveOpportunities, getBatchStats } from '../services/reviewService.js'
-import { computeHash } from '../services/dedupService.js'
 import sequelize, { Op } from 'sequelize'
 
 const router = express.Router()

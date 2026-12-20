@@ -39,7 +39,7 @@ router.post('/full', authMiddleware, async (req, res) => {
     const passArg = password ? `-p"${password}"` : '--skip-password'
     const cmd = `mysqldump -u${user} ${passArg} -h${host} -P${port} --single-transaction --routines --triggers --events --hex-blob --skip-lock-tables ${database} > "${filePath}"`
 
-    exec(cmd, { timeout: 120000 }, async (error, stdout, stderr) => {
+    exec(cmd, { timeout: 120000 }, async (error, _stdout, _stderr) => {
       try {
         // mysqldump 不可用（未安装、无权限等）或超时被杀时，回退到手动导出
         if (error) {
@@ -184,7 +184,6 @@ async function manualExport(filePath, res, fileName) {
       sql += `/*!40000 ALTER TABLE \`${tableName}\` DISABLE KEYS */;\n`
 
       const batchSize = 500
-      const totalBatches = Math.ceil(totalRows / batchSize)
 
       for (let offset = 0; offset < totalRows; offset += batchSize) {
         const [rows] = await connection.query(`SELECT * FROM \`${tableName}\` LIMIT ${batchSize} OFFSET ${offset}`)

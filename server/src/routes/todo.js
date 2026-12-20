@@ -32,7 +32,7 @@ const router = express.Router()
 
 // 共享筛选函数：构建 Todo 查询的 where 条件（列表和导出共用）
 async function buildTodoWhereClause(query, user) {
-  const { status, priority, assigneeId, opportunityId, type, opportunityName, oppName, riskType, region, province, ownerName, presalesOwner } = query
+  const { status, priority, assigneeId, opportunityId, opportunityName, oppName, riskType, region, province, ownerName, presalesOwner } = query
   const searchName = oppName || opportunityName  // 兼容前端传 oppName 和 opportunityName
   const where = {}
   const isAdmin = user.role === 'admin'
@@ -554,7 +554,7 @@ router.get('/:id/followups', authMiddleware, async (req, res) => {
 router.post('/:id/followups', authMiddleware, requireEditPermission, async (req, res) => {
   try {
     const { id } = req.params
-    const { userId, userName } = req.user || {}
+    const { userId } = req.user || {}
     const { type = 'progress', content, progressStatus, nextProgress, nextPlan, followupAt } = req.body || {}
 
     if (!content || !content.trim()) {

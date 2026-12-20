@@ -210,6 +210,10 @@ const tests = async () => {
     // 删除
     const del = await http('DELETE', `/api/opportunities/${oppId}`, { token })
     await expect(del.status === 200, 'DELETE /opportunities/:id -> 200')
+
+    // 永久删除，避免在回收站/商机表残留 smoke 数据
+    const perm = await http('DELETE', `/api/opportunities/${oppId}/permanent`, { token })
+    await expect(perm.status === 200, 'DELETE /opportunities/:id/permanent -> 200', `status=${perm.status}`)
   })
 
   await group('UUID route guard', async () => {
@@ -299,6 +303,17 @@ const tests = async () => {
 
     const r3 = await http('GET', '/api/rules/risk-rules', { token })
     await expect(r3.status === 200, 'GET /rules/risk-rules -> 200')
+
+    // 清理本次扫描新增的风险待办，避免污染演示数据
+    const createdIds = (r2.body?.data?.details || []).filter((d) => d.isNew && d.todoId).map((d) => d.todoId)
+    let cleaned = 0
+    for (const tid of createdIds) {
+      const d = await http('DELETE', `/api/todos/${tid}`, { token })
+      if (d.status === 200) cleaned++
+    }
+    if (createdIds.length > 0) {
+      await expect(cleaned === createdIds.length, `清理本次扫描新增的风险待办 (${cleaned}/${createdIds.length})`)
+    }
   })
 
   console.log(`\n--- pass=${pass} fail=${fail} skip=${skip} ---`)

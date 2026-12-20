@@ -3,11 +3,10 @@
  * 前缀: /api/import-batches
  */
 import express from 'express'
-import { ImportBatch, ReviewOpportunity, Opportunity } from '../models/index.js'
+import { ImportBatch } from '../models/index.js'
 import { authMiddleware } from '../middlewares/auth.js'
 import { listBatches, getBatchDetail } from '../services/importService.js'
 import { clearBatch } from '../services/reviewService.js'
-import { sequelize } from '../config/database.js'
 
 const router = express.Router()
 

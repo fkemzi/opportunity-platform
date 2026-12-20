@@ -42,7 +42,6 @@ export class AIRouter {
       workspaceDir: cfg.openclawWorkspace,
     })
     const healthOk = await this.openclawTools.healthCheck()
-    const chatOk = healthOk // 同一端口，health通则chat也通
     return {
       openclaw: {
         available: healthOk,
@@ -103,7 +102,6 @@ export class AIRouter {
   }
 
   async tryOpenClaw(cfg) {
-    const old = { url: this.openclaw.baseURL, token: this.openclaw.token, model: this.openclaw.defaultModel }
     this.openclaw.baseURL = cfg.openclawUrl
     this.openclaw.token = cfg.openclawToken
     this.openclaw.defaultModel = cfg.openclawModel
@@ -456,7 +454,7 @@ export class AIRouter {
     }
   }
 
-  buildAllPrompt(opps, options = {}) {
+  buildAllPrompt(opps, _options = {}) {
     const total = opps.length
     const totalAmt = opps.reduce((s, o) => s + (parseFloat(o.predictedAmount) || 0), 0) / 10000
     const totalProfit = opps.reduce((s, o) => s + (parseFloat(o.profit) || 0), 0) / 10000
@@ -599,7 +597,7 @@ ${hasL1L2 ? `- L2（需跟进）项目重点标注` : ''}
 `.trim()
   }
 
-  buildPrompt(opp, options = {}) {
+  buildPrompt(opp, _options = {}) {
     const amt = (parseFloat(opp.predictedAmount) || 0) / 10000
     const profit = (parseFloat(opp.profit) || 0) / 10000
     const rate = amt > 0 ? ((profit / amt) * 100).toFixed(1) : 0

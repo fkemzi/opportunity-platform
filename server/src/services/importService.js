@@ -8,8 +8,6 @@
  * 4. 写入 review_opportunities 复核池
  * 5. 更新批次统计
  */
-import fs from 'fs'
-import path from 'path'
 import { v4 as uuidv4 } from 'uuid'
 import { ImportBatch, ReviewOpportunity, Opportunity } from '../models/index.js'
 import { sequelize } from '../config/database.js'
@@ -108,7 +106,6 @@ export async function importToReviewPool({ records, batchId, userId }) {
 
   // 4. 写入复核池（批量插入，每批 100 条）
   const reviewIds = []
-  const now = new Date()
   const BATCH_SIZE = 100
 
   if (newRecords.length > 0) {

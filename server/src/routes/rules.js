@@ -389,7 +389,7 @@ function evaluateRule(opportunity, rule, customFieldValues) {
   // 对于金额字段，需要处理单位转换
   // 数据库存储的是"元"，规则配置可能是"万元"
   // 如果数据值远大于规则值（比如 > 10000 且规则值 < 10000），认为是元 vs 万元
-  let normalizedFieldValue = fieldNum
+  const normalizedFieldValue = fieldNum
   let normalizedCompareValue = compareNum
 
   // 金额字段特殊处理：数据库统一以"元"存储，规则值 <= 10000 时视为"万元"
@@ -468,7 +468,7 @@ router.post('/auto-upgrade', async (req, res) => {
     console.log('自动升级 - 获取到的普通商机:', opportunities.length, '条')
 
     // 加载所有商机的自定义字段值，用于 cf: 开头的规则判定
-    let oppCustomFieldValues = {}
+    const oppCustomFieldValues = {}
     if (opportunities.length > 0) {
       const cfRules = rules.filter(r => typeof r.field === 'string' && r.field.startsWith('cf:'))
       if (cfRules.length > 0) {
@@ -539,7 +539,6 @@ router.post('/auto-upgrade', async (req, res) => {
       } else if (failedDetails.length < 5) {
         // 找到第一条未通过的非 OR 规则
         const firstFail = chain.results.find(r => !r.matched && r.logic !== 'OR')
-        const lastResult = chain.results[chain.results.length - 1]
         failedDetails.push({
           oppId: opp.id,
           oppName: opp.name || `商机${opp.id}`,
@@ -561,7 +560,6 @@ router.post('/auto-upgrade', async (req, res) => {
 
     // 获取当前用户信息
     const userId = req.user?.userId
-    const userName = req.user?.name || '系统自动升级'
 
     let batchId = null
     let reviewInsertCount = 0

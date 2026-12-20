@@ -409,7 +409,6 @@ function buildConclusion(overview, stageFlow, stuckTodo, top10BigDeals, followup
   const totalAmount = Number(overview.totalAmount) || 0
   const inactiveRate = parseFloat(overview.inactiveRate) || 0
   const inactiveCount = overview.inactiveCount || 0
-  const inactiveAmount = Number(overview.inactiveAmount) || 0
   const stage12Rate = totalAmount > 0 ? (Number(overview.stage12Amount) / totalAmount) : 0
   const coverage = followupAnalysis.coverage
   const issueRate = followupAnalysis.issueRate

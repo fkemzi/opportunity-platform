@@ -96,7 +96,7 @@ export class OpenClawToolsClient {
   /**
    * 解析 OpenClaw 返回结果
    */
-  parseResult(data, options = {}) {
+  parseResult(data, _options = {}) {
     // OpenClaw 返回格式可能是多种多样的，做兼容处理
     let html = ''
     let summary = ''
@@ -142,7 +142,6 @@ export class OpenClawToolsClient {
    */
   async chatCompletion(excelPath, options = {}) {
     const instruction = options.instruction || '读取该 Excel 文件，分析重点商机数据并生成一份完整的 L1L2 分析报表。要求输出格式清晰的 HTML 报告，包含数据分析图表和关键洞察。'
-    const fileName = path.basename(excelPath)
 
     const body = {
       model: options.model || 'openclaw',
@@ -176,7 +175,7 @@ export class OpenClawToolsClient {
   /**
    * 解析 chatCompletions 返回结果，提取 HTML 报告
    */
-  parseChatResult(data, options = {}) {
+  parseChatResult(data, _options = {}) {
     const content = data.choices?.[0]?.message?.content || ''
     let html = ''
     let summary = ''

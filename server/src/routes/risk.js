@@ -40,7 +40,6 @@ import { requireEditPermission } from '../middlewares/auth.js'
 // 高级别集合（兼容历史 SABC 与新中文值）
 const HIGH_LEVELS = ['S', 'A', '公司级', '事业部级']
 const MID_LEVELS = ['S', 'A', 'B', '公司级', '事业部级', '大区级']
-const TOP_LEVELS = ['S', '公司级']
 
 // 提取阶段编号（1-7），赢单/输单按高分处理
 function getStageNumber(stage) {
@@ -479,6 +478,7 @@ async function runRiskScan({ triggerType = 'cron', operatorId = null, weekNumber
         dueDate: res.dueDate,
         priority: res.priority,
         isNew: !existed,
+        todoId: null,
       })
 
       // 已存在（不论原状态如何）则跳过，不插入新记录，也不更新原记录的 status，保留之前数据里的状态
@@ -487,6 +487,7 @@ async function runRiskScan({ triggerType = 'cron', operatorId = null, weekNumber
       // 准备写入 todo
       const assigneeUserId = await resolveAssigneeUserId(oppData.ownerId)
       const todoId = uuidv4()
+      details[details.length - 1].todoId = todoId
       todoRows.push({
         id: todoId,
         content: todoContent,

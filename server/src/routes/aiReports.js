@@ -1,7 +1,6 @@
 // AI 报告路由
 import express from 'express'
 import { v4 as uuidv4 } from 'uuid'
-import { Op } from 'sequelize'
 import multer from 'multer'
 import { AIReport, Opportunity, ProgressHistory, Comment, User } from '../models/index.js'
 import { authMiddleware } from '../middlewares/auth.js'

@@ -456,7 +456,7 @@ router.post('/preview', authMiddleware, upload.single('file'), async (req, res) 
  */
 router.post('/validate', authMiddleware, async (req, res) => {
   try {
-    const { rows, mapping, importType = 'key' } = req.body
+    const { rows, importType = 'key' } = req.body
     if (!rows || !Array.isArray(rows) || rows.length === 0) {
       return res.status(400).json({ code: 400, message: '请提供待验证的导入数据' })
     }

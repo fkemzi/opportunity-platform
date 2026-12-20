@@ -670,13 +670,16 @@ router.post('/:id([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/
 
     console.log('手动升级商机 - 开始:', { id, userId, userName })
 
-    const opportunity = await Opportunity.findByPk(id, {
-      where: { type: 'normal' },
-    })
+    const opportunity = await Opportunity.findByPk(id)
 
     if (!opportunity) {
-      console.log('手动升级商机 - 商机不存在或不是普通商机')
+      console.log('手动升级商机 - 商机不存在')
       return res.status(404).json({ code: 404, message: '商机不存在' })
+    }
+
+    if (opportunity.type !== 'normal') {
+      console.log('手动升级商机 - 该商机已不是普通商机:', { id, type: opportunity.type })
+      return res.status(400).json({ code: 400, message: '该商机已升级为重点项目，请勿重复操作' })
     }
 
     console.log('手动升级商机 - 找到商机:', { name: opportunity.name, type: opportunity.type })

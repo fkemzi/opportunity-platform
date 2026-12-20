@@ -1,6 +1,6 @@
 // AI 设置路由（数据库配置 + 测试连通性）
 import express from 'express'
-import { getPublicSettings, setAISetting, setAISettingsBatch } from '../services/aiSettings.js'
+import { getPublicSettings, setAISettingsBatch } from '../services/aiSettings.js'
 import { LLMClient } from '../services/llmClient.js'
 import { OpenClawClient } from '../services/openclawClient.js'
 import { authMiddleware } from '../middlewares/auth.js'

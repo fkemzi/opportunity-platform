@@ -1692,7 +1692,7 @@ router.get('/:id/followups/:followupId', async (req, res) => {
 router.post('/:id/followups', requireEditPermission, async (req, res) => {
   try {
     const { id } = req.params
-    const { userId, userName } = req.user || {}
+    const { userId } = req.user || {}
     const { type = 'progress', content, progressStatus, nextProgress, nextPlan, followupAt } = req.body || {}
 
     if (!content || !content.trim()) {

@@ -7,7 +7,7 @@
  * 3. 二次去重: 写入前再次检查重点商机表是否有重复
  */
 import { v4 as uuidv4 } from 'uuid'
-import { ReviewOpportunity, Opportunity, ImportBatch } from '../models/index.js'
+import { ReviewOpportunity, Opportunity } from '../models/index.js'
 import { sequelize } from '../config/database.js'
 import { Op } from 'sequelize'
 
