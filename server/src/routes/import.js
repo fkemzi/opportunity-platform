@@ -77,8 +77,6 @@ const FIELD_MAPPING = {
   '客户名称（商机来源客户）': 'customerName',
   最终用户: 'finalUser',
   最终用户选择: 'finalUserSelect',
-  省份: 'province',
-  地市: 'city',
   部门: 'region',
   客户类型: 'customerType',
   客户级别: 'customerLevel',

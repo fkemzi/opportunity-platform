@@ -1,5 +1,7 @@
 # 商机管理与协同推进平台（Opportunity Platform）
 
+[![CI](https://github.com/fkemzi/opportunity-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/fkemzi/opportunity-platform/actions/workflows/ci.yml)
+
 面向销售管理场景的商机运营平台：解决商机数据分散、跟进不及时、跨部门协同效率低的问题，提供重点/普通商机的看板管理、Excel 导入复核流水线、待办跟进、风险规则、周报存档与 AI 分析报告等能力。核心定位为 **「数据导入/手工维护 + 规则与 AI 辅助 + 人工协同干预」**。
 
 > **仓库状态**：当前包含 **后端服务（`server/`）+ 共享类型包（`shared/`）+ 数据库脚本（`database/`）**。前端（React 18 + Ant Design 5 + AG Grid）正在重构，完成后以源码形式纳入本仓库。

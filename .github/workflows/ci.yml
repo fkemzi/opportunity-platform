@@ -1,0 +1,127 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint-and-smoke:
+    name: Lint & smoke (MySQL 8 + Redis 7)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: opportunity_management
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=12
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=5s
+          --health-timeout=3s
+          --health-retries=12
+
+    env:
+      NODE_ENV: test
+      PORT: 3001
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_NAME: opportunity_management
+      DB_USER: root
+      DB_PASSWORD: root
+      REDIS_HOST: 127.0.0.1
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ''
+      JWT_SECRET: ci-only-jwt-secret-not-for-production-use-0123456789abcdef
+      JWT_EXPIRES_IN: 7d
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build shared package
+        run: pnpm build:shared
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Ensure mysql-client and redis-cli
+        run: |
+          if ! command -v mysql >/dev/null; then
+            sudo apt-get update && sudo apt-get install -y mysql-client
+          fi
+          if ! command -v redis-cli >/dev/null; then
+            sudo apt-get update && sudo apt-get install -y redis-tools
+          fi
+
+      - name: Initialize database (init.sql + seed.sql)
+        run: |
+          MYSQL_CMD="mysql -h 127.0.0.1 -P 3306 -uroot -proot --default-character-set=utf8mb4"
+          $MYSQL_CMD < database/init.sql
+          $MYSQL_CMD < database/seed.sql
+          $MYSQL_CMD -e "SELECT COUNT(*) AS tables_cnt FROM information_schema.tables WHERE table_schema='opportunity_management';"
+
+      - name: Start server
+        working-directory: server
+        run: |
+          node src/app.js > /tmp/opm-server.log 2>&1 &
+          echo $! > /tmp/opm-server.pid
+          for i in $(seq 1 30); do
+            if curl -sf http://localhost:3001/api/health > /dev/null; then
+              echo "Server is up"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "Server failed to start, log:"
+          cat /tmp/opm-server.log
+          exit 1
+
+      - name: Smoke test
+        working-directory: server
+        env:
+          BASE_URL: http://localhost:3001
+          ADMIN_EMPLOYEE_ID: admin
+          ADMIN_PASSWORD: Demo@1234
+        run: node test/smoke.mjs
+
+      - name: Show server log on failure
+        if: failure()
+        run: |
+          if [ -f /tmp/opm-server.log ]; then
+            echo "===== server log (tail 200) ====="
+            tail -n 200 /tmp/opm-server.log
+          fi

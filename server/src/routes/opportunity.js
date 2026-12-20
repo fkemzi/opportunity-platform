@@ -755,8 +755,6 @@ router.post('/upload-import', requireEditPermission, upload.single('file'), asyn
       解决方案经理: 'presalesOwner',
       产品类型: 'products',
       地市: 'city',
-      预计签约金额: 'predictedAmount',
-      预计税后毛利: 'profit',
       预估项目总毛利: 'profit',
       商机阶段: 'stage',
       大单阶段: 'stage',
