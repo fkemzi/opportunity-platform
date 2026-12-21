@@ -161,63 +161,59 @@ async function moveToRecycleBin(opportunity, { reason, userId, userName } = {}) 
   )
 }
 
+// 构造重点商机列表/导出的查询条件（列表与导出共用，保证筛选范围与权限一致）
+async function buildOpportunityListWhere(req) {
+  const { keyword, level, stage, ownerId, region, province, ownerName, presalesOwner } = req.query
+
+  // 赢单商机已进入赢单独立表，不再出现在【商机跟进】列表
+  const where = { status: 1, type: 'key', stage: { [Op.ne]: '赢单' } }
+
+  // 非管理员用户只能看到所属人或主责售前为自己姓名的商机
+  const isAdmin = req.user?.role === 'admin'
+  if (!isAdmin) {
+    let userName = req.user?.name
+    // 如果token中没有name，从数据库查询
+    if (!userName && req.user?.userId) {
+      const user = await User.findByPk(req.user.userId, { attributes: ['name'] })
+      userName = user?.name
+    }
+    if (userName) {
+      where[Op.or] = [{ ownerId: userName }, { presalesOwner: userName }]
+    }
+  }
+
+  if (keyword) {
+    where[Op.and] = where[Op.and] || []
+    where[Op.and].push({
+      [Op.or]: [{ name: { [Op.like]: `%${keyword}%` } }],
+    })
+  }
+  if (level) where.level = level
+  if (stage) where.stage = stage
+  if (ownerId) where.ownerId = ownerId
+  // 大区筛选（搜索输入，模糊匹配）
+  if (region) where.region = { [Op.like]: `%${region}%` }
+  // 省份筛选（搜索输入，模糊匹配）
+  if (province) where.province = { [Op.like]: `%${province}%` }
+  // 销售筛选（搜索输入，模糊匹配）
+  if (ownerName) where.ownerName = { [Op.like]: `%${ownerName}%` }
+  // 主责售前筛选（搜索输入，模糊匹配）
+  if (presalesOwner) where.presalesOwner = { [Op.like]: `%${presalesOwner}%` }
+
+  return where
+}
+
 // 获取商机列表
 router.get('/', async (req, res) => {
   try {
     const {
       page = 1,
       pageSize = 50,
-      keyword,
-      level,
-      stage,
-      ownerId,
-      region,
-      province,
-      ownerName,
-      presalesOwner,
       sortField = 'createdAt',
       sortOrder = 'DESC',
     } = req.query
 
-    // 赢单商机已进入赢单独立表，不再出现在【商机跟进】列表
-    const where = { status: 1, type: 'key', stage: { [Op.ne]: '赢单' } }
-
-    // 非管理员用户只能看到所属人或主责售前为自己姓名的商机
-    const isAdmin = req.user?.role === 'admin'
-    console.log('商机列表 - 用户角色:', req.user?.role, '是否管理员:', isAdmin)
-
-    if (!isAdmin) {
-      let userName = req.user?.name
-      // 如果token中没有name，从数据库查询
-      if (!userName && req.user?.userId) {
-        const user = await User.findByPk(req.user.userId, { attributes: ['name'] })
-        userName = user?.name
-      }
-      console.log('商机列表 - 用户名:', userName)
-      if (userName) {
-        where[Op.or] = [{ ownerId: userName }, { presalesOwner: userName }]
-      }
-    }
-
-    console.log('商机列表 - 查询条件:', JSON.stringify(where))
-
-    if (keyword) {
-      where[Op.and] = where[Op.and] || []
-      where[Op.and].push({
-        [Op.or]: [{ name: { [Op.like]: `%${keyword}%` } }],
-      })
-    }
-    if (level) where.level = level
-    if (stage) where.stage = stage
-    if (ownerId) where.ownerId = ownerId
-    // 大区筛选（搜索输入，模糊匹配）
-    if (region) where.region = { [Op.like]: `%${region}%` }
-    // 省份筛选（搜索输入，模糊匹配）
-    if (province) where.province = { [Op.like]: `%${province}%` }
-    // 销售筛选（搜索输入，模糊匹配）
-    if (ownerName) where.ownerName = { [Op.like]: `%${ownerName}%` }
-    // 主责售前筛选（搜索输入，模糊匹配）
-    if (presalesOwner) where.presalesOwner = { [Op.like]: `%${presalesOwner}%` }
+    const where = await buildOpportunityListWhere(req)
 
     const { count, rows } = await Opportunity.findAndCountAll({
       where,
@@ -1971,9 +1967,10 @@ router.get('/quality-report', async (req, res) => {
 // 导出全部重点商机为 Excel
 router.get('/export', async (req, res) => {
   try {
-    // 与【商机跟进】列表保持一致：仅导出当前跟进中的重点商机，排除已赢单商机（赢单数据在赢单独立表中）
+    // 与【商机跟进】列表共用筛选与权限条件：导出当前筛选结果，排除已赢单商机（赢单数据在赢单独立表中）
+    const where = await buildOpportunityListWhere(req)
     const rows = await Opportunity.findAll({
-      where: { type: 'key', status: 1, stage: { [Op.ne]: '赢单' } },
+      where,
       order: [['level', 'ASC'], ['predictedAmount', 'DESC']],
       raw: true,
     })

@@ -35,7 +35,7 @@ curl http://localhost:3001/api/auth/me -H "Authorization: Bearer <token>"
 | POST | `/api/auth/register` | 注册 |
 | POST | `/api/auth/login` | 登录，返回 token 并下发 Cookie |
 | POST | `/api/auth/logout` | 登出 |
-| GET | `/api/search` | 全局搜索 |
+| GET | `/api/search` | 全局搜索（返回项的 `_route` 为前端路由：`/opportunities`、`/review`、`/review?tab=batches`） |
 
 ### 商机
 
@@ -56,7 +56,7 @@ curl http://localhost:3001/api/auth/me -H "Authorization: Bearer <token>"
 | GET | `/api/opportunities/statistics/insights` | 统计洞察 |
 | GET | `/api/opportunities/quality-report` | 数据质量报告 |
 | GET/POST | `/api/opportunities/:id/followups` | 跟进记录列表/新增 |
-| GET | `/api/opportunities/export` | 导出 |
+| GET | `/api/opportunities/export` | 导出当前筛选结果（支持 `keyword`/`level`/`stage`/`region`/`province`/`ownerName`/`presalesOwner`，权限范围与列表一致） |
 
 普通商机（`/api/opportunities/normal`）：列表、增删改查、模板下载、Excel 导入（`POST /upload-import`）、`POST /:id/promote` 一键升级为重点商机（同步写入复核池与升级日志），`GET /promotion-logs`、`GET /promotion-stats`。
 
@@ -85,6 +85,8 @@ curl http://localhost:3001/api/auth/me -H "Authorization: Bearer <token>"
 | GET | `/api/key-archives` | 重点商机周存档 |
 | GET | `/api/key-archives/compare/:weekNumber` | 周对比 |
 | GET | `/api/resource-pool-report` | 资源池报表 |
+| POST | `/api/exports` | 创建异步导出任务（body 为筛选条件，返回任务 id） |
+| GET | `/api/exports/:id` | 查询导出任务状态与记录数 |
 | GET | `/api/exports/:id/download` | 下载导出任务文件 |
 
 ### 风险、规则与待办
@@ -125,7 +127,7 @@ curl http://localhost:3001/api/auth/me -H "Authorization: Bearer <token>"
 
 ## 冒烟测试
 
-`server/test/smoke.mjs` 覆盖了健康检查、登录/鉴权、商机/销售品/待办 CRUD、看板统计、升级日志与风险扫描等主链路，可作为接口联调的参考客户端：
+`server/test/smoke.mjs` 覆盖了健康检查、登录/鉴权、商机/销售品/待办 CRUD、看板统计、升级日志、风险扫描、搜索路由与导出等主链路，可作为接口联调的参考客户端：
 
 ```bash
 ADMIN_EMPLOYEE_ID=admin ADMIN_PASSWORD=Demo@1234 BASE_URL=http://localhost:3001 node server/test/smoke.mjs

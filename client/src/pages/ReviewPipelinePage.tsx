@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { Button, Card, Input, Popconfirm, Segmented, Select, Space, Table, Tabs, message } from 'antd'
 import { ReloadOutlined } from '@ant-design/icons'
 import { importBatchApi, reviewApi } from '../api'
@@ -7,7 +8,14 @@ import type { ImportBatch, ReviewOpportunity } from '../types'
 import { fmtDate, fmtWanFromYuan, getErrorMessage } from '../utils'
 
 export default function ReviewPipelinePage() {
-  const [tab, setTab] = useState('pool')
+  const [searchParams] = useSearchParams()
+  const tabParam = searchParams.get('tab') === 'batches' ? 'batches' : 'pool'
+  const [tab, setTab] = useState(tabParam)
+
+  useEffect(() => {
+    setTab(tabParam)
+  }, [tabParam])
+
   return (
     <>
       <PageHeader

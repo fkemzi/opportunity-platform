@@ -294,6 +294,7 @@ export const ExportTask = sequelize.define(
   {
     tableName: 'export_tasks',
     timestamps: true,
+    updatedAt: false,
     underscored: true,
   }
 )

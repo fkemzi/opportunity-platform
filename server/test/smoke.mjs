@@ -316,6 +316,61 @@ const tests = async () => {
     }
   })
 
+  await group('Search & Export', async () => {
+    const authz = { headers: { Authorization: `Bearer ${token}` } }
+
+    const s = await http('GET', `/api/search?q=${encodeURIComponent('平台')}`, { token })
+    await expect(s.status === 200, 'GET /search -> 200', `status=${s.status}`)
+    const items = [
+      ...(s.body?.data?.opportunities || []),
+      ...(s.body?.data?.reviews || []),
+      ...(s.body?.data?.batches || []),
+    ]
+    const allowedRoutes = ['/opportunities', '/review', '/review?tab=batches']
+    const badRoutes = items.map((it) => it._route).filter((r) => !allowedRoutes.includes(r))
+    await expect(badRoutes.length === 0, 'search _route values match SPA routes', `bad=${JSON.stringify(badRoutes)}`)
+
+    // 同步导出：level 不存在的筛选结果应只有表头，文件明显小于全量导出
+    const all = await fetch(`${BASE}/api/opportunities/export`, authz)
+    const filtered = await fetch(`${BASE}/api/opportunities/export?level=__no_such_level__`, authz)
+    const allBuf = Buffer.from(await all.arrayBuffer())
+    const filteredBuf = Buffer.from(await filtered.arrayBuffer())
+    await expect(
+      all.status === 200 && (all.headers.get('content-type') || '').includes('spreadsheetml'),
+      'GET /opportunities/export -> 200 xlsx',
+      `status=${all.status}`
+    )
+    await expect(
+      filtered.status === 200 && filteredBuf.length < allBuf.length,
+      'export applies level filter',
+      `all=${allBuf.length} filtered=${filteredBuf.length}`
+    )
+
+    // 后台导出任务：创建 -> 轮询完成 -> 下载 xlsx
+    const created = await http('POST', '/api/exports', { token, body: { level: 'A' } })
+    const exportId = created.body?.data?.id
+    await expect(created.status === 200 && !!exportId, 'POST /exports -> 200', `status=${created.status}`)
+    let task = null
+    for (let i = 0; i < 40; i++) {
+      const st = await http('GET', `/api/exports/${exportId}`, { token })
+      task = st.body?.data
+      if (task && (task.status === 'completed' || task.status === 'failed')) break
+      await new Promise((r) => setTimeout(r, 150))
+    }
+    await expect(
+      task?.status === 'completed' && task?.exportedCount === task?.totalCount,
+      'export task completes with real rows',
+      `status=${task?.status} err=${task?.errorMessage} total=${task?.totalCount} exported=${task?.exportedCount}`
+    )
+    const dl = await fetch(`${BASE}/api/exports/${exportId}/download`, authz)
+    const dlBuf = Buffer.from(await dl.arrayBuffer())
+    await expect(
+      dl.status === 200 && dlBuf.length > 0 && dlBuf[0] === 0x50 && dlBuf[1] === 0x4b,
+      'GET /exports/:id/download -> 200 xlsx',
+      `status=${dl.status} bytes=${dlBuf.length}`
+    )
+  })
+
   console.log(`\n--- pass=${pass} fail=${fail} skip=${skip} ---`)
   process.exit(fail === 0 ? 0 : 1)
 }
