@@ -937,9 +937,19 @@ body::after {
 
 .app-layout .ant-pagination .ant-pagination-item-active {
   border-color: var(--ink);
+  background: var(--ink);
 }
 
 .app-layout .ant-pagination .ant-pagination-item-active a {
+  color: var(--paper-3);
+}
+
+.app-layout .ant-pagination .ant-pagination-item-active:hover {
+  border-color: var(--ink-soft);
+  background: var(--ink-soft);
+}
+
+.app-layout .ant-pagination .ant-pagination-item-active:hover a {
   color: var(--paper-3);
 }
 
