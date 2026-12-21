@@ -34,19 +34,19 @@ interface StatItem {
   totalAmount?: number
 }
 
-function SimpleBarChart({ data, color = '#1677ff' }: { data: StatItem[]; color?: string }) {
+function SimpleBarChart({ data, color = '#d24a20' }: { data: StatItem[]; color?: string }) {
   if (!data || data.length === 0) {
-    return <div style={{ height: 240, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#8c8c8c' }}>暂无数据</div>
+    return <div style={{ height: 240, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--ink-faint)' }}>暂无数据</div>
   }
   return (
     <div style={{ height: 240 }}>
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
-          <CartesianGrid strokeDasharray="3 3" vertical={false} />
-          <XAxis dataKey="name" tick={{ fontSize: 12 }} interval={0} angle={-15} textAnchor="end" height={50} />
-          <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
+          <CartesianGrid strokeDasharray="2 6" vertical={false} stroke="rgba(27,25,20,0.07)" />
+          <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#8a8274' }} tickLine={false} axisLine={{ stroke: 'rgba(27,25,20,0.07)' }} interval={0} angle={-15} textAnchor="end" height={50} />
+          <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#8a8274' }} tickLine={false} axisLine={false} />
           <ReTooltip />
-          <Bar dataKey="value" name="数量" fill={color} radius={[4, 4, 0, 0]} maxBarSize={40} />
+          <Bar dataKey="value" name="数量" fill={color} radius={[8, 8, 0, 0]} maxBarSize={40} />
         </BarChart>
       </ResponsiveContainer>
     </div>
@@ -209,16 +209,16 @@ export default function ReportsPage() {
 
                   <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
                     <Col xs={12} md={8} xl={4}>
-                      <MetricCard title="在途重点商机" value={summary?.totalOpportunities ?? 0} suffix="条" color="#1677ff" />
+                      <MetricCard title="在途重点商机" value={summary?.totalOpportunities ?? 0} suffix="条" color="#d24a20" />
                     </Col>
                     <Col xs={12} md={8} xl={4}>
                       <MetricCard title="待办总数" value={summary?.totalTodos ?? 0} suffix="条" />
                     </Col>
                     <Col xs={12} md={8} xl={4}>
-                      <MetricCard title="未完成待办" value={summary?.pendingTodos ?? 0} suffix="条" color="#fa8c16" />
+                      <MetricCard title="未完成待办" value={summary?.pendingTodos ?? 0} suffix="条" color="#b9791a" />
                     </Col>
                     <Col xs={12} md={8} xl={4}>
-                      <MetricCard title="已完成待办" value={summary?.completedTodos ?? 0} suffix="条" color="#52c41a" />
+                      <MetricCard title="已完成待办" value={summary?.completedTodos ?? 0} suffix="条" color="#2e6b4f" />
                     </Col>
                     <Col xs={12} md={8} xl={4}>
                       <MetricCard title="高风险商机" value={summary?.highRiskCount ?? 0} suffix="条" color="#ff4d4f" />
@@ -231,17 +231,17 @@ export default function ReportsPage() {
                   <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
                     <Col xs={24} lg={8}>
                       <Card size="small" title="按大区分布（商机数）" loading={summaryLoading}>
-                        <SimpleBarChart data={regionStats} color="#1677ff" />
+                        <SimpleBarChart data={regionStats} color="#d24a20" />
                       </Card>
                     </Col>
                     <Col xs={24} lg={8}>
                       <Card size="small" title="按负责人分布（商机数）" loading={summaryLoading}>
-                        <SimpleBarChart data={ownerStats} color="#52c41a" />
+                        <SimpleBarChart data={ownerStats} color="#2e6b4f" />
                       </Card>
                     </Col>
                     <Col xs={24} lg={8}>
                       <Card size="small" title="按产品类目分布（商机数）" loading={summaryLoading}>
-                        <SimpleBarChart data={productStats} color="#fa8c16" />
+                        <SimpleBarChart data={productStats} color="#b9791a" />
                       </Card>
                     </Col>
                   </Row>

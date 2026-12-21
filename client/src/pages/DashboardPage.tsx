@@ -1,20 +1,19 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Button, Card, Col, Empty, Progress, Row, Space, Statistic, Table, Tag, message } from 'antd'
+import { Button, Card, Col, Empty, Progress, Row, message } from 'antd'
 import {
   AlertOutlined,
-  ArrowUpOutlined,
+  ArrowRightOutlined,
   CheckCircleOutlined,
   DollarOutlined,
   ProjectOutlined,
   ReloadOutlined,
-  TeamOutlined,
+  RiseOutlined,
 } from '@ant-design/icons'
 import {
   Bar,
   BarChart,
   CartesianGrid,
   Cell,
-  Legend,
   Pie,
   PieChart,
   ResponsiveContainer,
@@ -22,13 +21,49 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
+import dayjs from 'dayjs'
+import { useNavigate } from 'react-router-dom'
 import { dashboardApi } from '../api'
+import { useAuth } from '../auth'
 import { MetricCard, PageHeader, StatusTag } from '../components/common'
-import { fmtNum, fmtWan, getErrorMessage } from '../utils'
+import { fmtNum, getErrorMessage } from '../utils'
 
-const CHART_COLORS = ['#1677ff', '#52c41a', '#faad14', '#ff4d4f', '#722ed1', '#13c2c2', '#eb2f96', '#8c8c8c']
+const CHART_COLORS = ['#d24a20', '#2e6b4f', '#c99a2e', '#5b4a7a', '#4c6b8a', '#b5836b', '#7c8c6f', '#a39c8f']
+const AXIS_TICK = { fill: '#8a8274', fontSize: 11 }
+const GRID_STROKE = 'rgba(27, 25, 20, 0.07)'
+
+function ChartTip({ active, payload, label }: any) {
+  if (!active || !payload?.length) return null
+  const item = payload[0]
+  const name = item.name || label || ''
+  return (
+    <div className="chart-tooltip">
+      <div className="chart-tooltip-label">{name}</div>
+      <div className="chart-tooltip-value">{fmtNum(item.value)} 万元</div>
+    </div>
+  )
+}
+
+function SectionTitle({ kicker, children }: { kicker: string; children: string }) {
+  return (
+    <span style={{ display: 'inline-flex', alignItems: 'baseline', gap: 10 }}>
+      <span className="card-kicker">{kicker}</span>
+      <span>{children}</span>
+    </span>
+  )
+}
+
+function greetingByHour() {
+  const hour = new Date().getHours()
+  if (hour < 6) return '夜深了'
+  if (hour < 12) return '上午好'
+  if (hour < 18) return '下午好'
+  return '晚上好'
+}
 
 export default function DashboardPage() {
+  const { user } = useAuth()
+  const navigate = useNavigate()
   const [data, setData] = useState<any>(null)
   const [pipeline, setPipeline] = useState<any>(null)
   const [loading, setLoading] = useState(false)
@@ -66,6 +101,8 @@ export default function DashboardPage() {
   const levelStats: any[] = data.levelStats || []
   const top10: any[] = data.top10 || []
   const reviewStats = pipeline?.reviewStats || {}
+  const keyPercent = Number(data.keyPercent ?? 0)
+  const gaugeOffset = 100 - Math.min(100, Math.max(0, keyPercent))
 
   return (
     <>
@@ -74,33 +111,120 @@ export default function DashboardPage() {
         description="重点商机经营概况、复核流水线与风险提醒"
         extra={
           <Button icon={<ReloadOutlined />} loading={loading} onClick={load}>
-            刷新
+            刷新数据
           </Button>
         }
       />
 
+      <section className="dash-hero">
+        <div className="dash-hero-top">
+          <div className="dash-hero-eyebrow">
+            <b>●</b>
+            <span>Daily Briefing</span>
+            <span>/</span>
+            <span>Opportunity OS</span>
+          </div>
+          <div className="dash-hero-date">{dayjs().format('YYYY . MM . DD · dddd')}</div>
+        </div>
+
+        <div className="dash-hero-grid">
+          <div>
+            <h1>
+              {greetingByHour()}，{user?.name || '伙伴'}。
+              <br />
+              今天，把关键商机
+              <br />
+              <em>往前再推一步。</em>
+            </h1>
+            <p className="dash-hero-sub">
+              当前在途重点商机 {data.totalKey ?? 0} 条，预计签约总额 {fmtNum(data.totalAmount ?? 0)} 万元。
+              {data.reviewPending > 0
+                ? ` 还有 ${data.reviewPending} 条商机等待复核，别让好线索停在队列里。`
+                : ' 复核流水线已清空，节奏正好。'}
+            </p>
+            <div className="dash-hero-actions">
+              <button type="button" className="btn-paper" onClick={() => navigate('/opportunities')}>
+                查看重点商机
+                <ArrowRightOutlined />
+              </button>
+              <button type="button" className="btn-ghost" onClick={load}>
+                <ReloadOutlined spin={loading} />
+                同步最新数据
+              </button>
+            </div>
+          </div>
+
+          <div className="dash-hero-gauge">
+            <div className="gauge" aria-label={`重点商机占比 ${keyPercent}%`}>
+              <svg viewBox="0 0 120 120">
+                <circle className="gauge-track" cx="60" cy="60" r="50" />
+                <circle
+                  className="gauge-value"
+                  cx="60"
+                  cy="60"
+                  r="50"
+                  pathLength={100}
+                  strokeDasharray="100"
+                  strokeDashoffset={gaugeOffset}
+                />
+              </svg>
+              <div className="gauge-label">
+                <strong>{keyPercent}%</strong>
+                <span>Key Share</span>
+              </div>
+            </div>
+            <div className="dash-hero-side">
+              <div className="dash-hero-side-item">
+                <span>预计毛利</span>
+                <strong>
+                  {fmtNum(data.totalProfit ?? 0)}
+                  <small>万元</small>
+                </strong>
+              </div>
+              <div className="dash-hero-side-item">
+                <span>赢单金额</span>
+                <strong>
+                  {fmtNum(data.winAmount ?? 0)}
+                  <small>万元</small>
+                </strong>
+              </div>
+              <div className="dash-hero-side-item">
+                <span>本月新增</span>
+                <strong>
+                  {data.thisMonthNew ?? 0}
+                  <small>条</small>
+                </strong>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {(data.todoOverdue > 0 || data.todoTodayDue > 0) && (
-        <Card size="small" style={{ marginBottom: 16 }} styles={{ body: { padding: '10px 16px' } }}>
-          <Space size="large" wrap>
-            <span>
-              <AlertOutlined style={{ color: '#fa8c16' }} /> 待办提醒：
+        <div className="dash-notice">
+          <span className="dash-notice-title">
+            <AlertOutlined />
+            待办提醒
+          </span>
+          {data.todoOverdue > 0 ? (
+            <span className="dash-notice-urgent">
+              已逾期 <b>{data.todoOverdue}</b> 条，建议优先处理
             </span>
-            {data.todoOverdue > 0 ? (
-              <span>
-                已逾期 <b style={{ color: '#ff4d4f' }}>{data.todoOverdue}</b> 条
-              </span>
-            ) : null}
-            {data.todoTodayDue > 0 ? (
-              <span>
-                今日到期 <b>{data.todoTodayDue}</b> 条
-              </span>
-            ) : null}
-            {data.todoWeekDue > 0 ? <span>本周到期 {data.todoWeekDue} 条</span> : null}
-          </Space>
-        </Card>
+          ) : null}
+          {data.todoTodayDue > 0 ? (
+            <span>
+              今日到期 <b>{data.todoTodayDue}</b> 条
+            </span>
+          ) : null}
+          {data.todoWeekDue > 0 ? (
+            <span>
+              本周到期 <b>{data.todoWeekDue}</b> 条
+            </span>
+          ) : null}
+        </div>
       )}
 
-      <Row gutter={[16, 16]}>
+      <Row gutter={[20, 20]}>
         <Col xs={24} sm={12} xl={6}>
           <MetricCard
             title="在途重点商机"
@@ -126,7 +250,7 @@ export default function DashboardPage() {
             title="预计毛利总额"
             value={fmtNum(data.totalProfit ?? 0)}
             suffix="万元"
-            icon={<ArrowUpOutlined />}
+            icon={<RiseOutlined />}
             color="#722ed1"
             hint={`本月新增 ${data.thisMonthNew ?? 0} 条`}
           />
@@ -143,27 +267,45 @@ export default function DashboardPage() {
         </Col>
       </Row>
 
-      <Row gutter={[16, 16]} style={{ marginTop: 16 }}>
-        <Col xs={24} lg={16}>
-          <Card title="重点商机阶段分布" size="small" loading={loading}>
+      <Row gutter={[20, 20]} style={{ marginTop: 20 }}>
+        <Col xs={24} lg={15}>
+          <Card
+            className="chart-card"
+            title={<SectionTitle kicker="Pipeline · 01">重点商机阶段分布</SectionTitle>}
+            size="small"
+            loading={loading}
+          >
             {stageStats.length === 0 ? (
               <Empty description="暂无阶段数据" />
             ) : (
               <ResponsiveContainer width="100%" height={300}>
-                <BarChart data={stageStats} margin={{ top: 8, right: 16, left: 0, bottom: 4 }}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                  <XAxis dataKey="stage" tick={{ fontSize: 11 }} interval={0} angle={-18} textAnchor="end" height={58} />
-                  <YAxis tick={{ fontSize: 11 }} />
-                  <ReTooltip formatter={(value: any) => `${fmtNum(value)} 万元`} />
-                  <Legend />
-                  <Bar dataKey="amount" name="预计金额(万元)" fill="#1677ff" radius={[4, 4, 0, 0]} maxBarSize={42} />
+                <BarChart data={stageStats} margin={{ top: 12, right: 12, left: -8, bottom: 4 }}>
+                  <CartesianGrid strokeDasharray="2 6" vertical={false} stroke={GRID_STROKE} />
+                  <XAxis
+                    dataKey="stage"
+                    tick={AXIS_TICK}
+                    tickLine={false}
+                    axisLine={{ stroke: GRID_STROKE }}
+                    interval={0}
+                    angle={-16}
+                    textAnchor="end"
+                    height={58}
+                  />
+                  <YAxis tick={AXIS_TICK} tickLine={false} axisLine={false} />
+                  <ReTooltip cursor={{ fill: 'rgba(27,25,20,0.04)' }} content={<ChartTip />} />
+                  <Bar dataKey="amount" name="预计金额(万元)" fill="#d24a20" radius={[8, 8, 0, 0]} maxBarSize={40} />
                 </BarChart>
               </ResponsiveContainer>
             )}
           </Card>
         </Col>
-        <Col xs={24} lg={8}>
-          <Card title="大区金额分布" size="small" loading={loading}>
+        <Col xs={24} lg={9}>
+          <Card
+            className="chart-card"
+            title={<SectionTitle kicker="Territory · 02">大区金额分布</SectionTitle>}
+            size="small"
+            loading={loading}
+          >
             {regionStats.length === 0 ? (
               <Empty description="暂无区域数据" />
             ) : (
@@ -174,70 +316,116 @@ export default function DashboardPage() {
                     dataKey="amount"
                     nameKey="region"
                     cx="50%"
-                    cy="48%"
-                    innerRadius={52}
-                    outerRadius={88}
-                    paddingAngle={2}
+                    cy="46%"
+                    innerRadius={58}
+                    outerRadius={92}
+                    paddingAngle={3}
+                    stroke="none"
                   >
                     {regionStats.map((_, index) => (
                       <Cell key={index} fill={CHART_COLORS[index % CHART_COLORS.length]} />
                     ))}
                   </Pie>
-                  <ReTooltip formatter={(value: any, name: any) => [`${fmtNum(value)} 万元`, name]} />
-                  <Legend />
+                  <ReTooltip content={<ChartTip />} />
                 </PieChart>
               </ResponsiveContainer>
             )}
+            {regionStats.length > 0 ? (
+              <div
+                style={{
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  gap: '8px 16px',
+                  justifyContent: 'center',
+                  marginTop: -6,
+                  fontSize: 12,
+                  color: 'var(--ink-mute)',
+                }}
+              >
+                {regionStats.map((item, index) => (
+                  <span key={item.region} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                    <i
+                      style={{
+                        width: 8,
+                        height: 8,
+                        borderRadius: '50%',
+                        background: CHART_COLORS[index % CHART_COLORS.length],
+                        display: 'inline-block',
+                      }}
+                    />
+                    {item.region}
+                  </span>
+                ))}
+              </div>
+            ) : null}
           </Card>
         </Col>
       </Row>
 
-      <Row gutter={[16, 16]} style={{ marginTop: 16 }}>
+      <Row gutter={[20, 20]} style={{ marginTop: 20 }}>
         <Col xs={24} lg={10}>
-          <Card title="复核流水线" size="small" loading={loading}>
-            <Row gutter={16}>
-              <Col span={6}>
-                <Statistic title="待复核" value={reviewStats.pending ?? 0} />
-              </Col>
-              <Col span={6}>
-                <Statistic title="已选中" value={reviewStats.selected ?? 0} />
-              </Col>
-              <Col span={6}>
-                <Statistic title="已通过" value={reviewStats.approved ?? 0} valueStyle={{ color: '#52c41a' }} />
-              </Col>
-              <Col span={6}>
-                <Statistic title="已淘汰" value={reviewStats.rejected ?? 0} valueStyle={{ color: '#ff4d4f' }} />
-              </Col>
-            </Row>
-            <div style={{ marginTop: 16 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', color: '#6b7280', fontSize: 12 }}>
-                <span>复核通过率</span>
-                <span>{reviewStats.passRate ?? 0}%</span>
+          <Card
+            className="chart-card"
+            title={<SectionTitle kicker="Review · 03">复核流水线</SectionTitle>}
+            size="small"
+            loading={loading}
+          >
+            <div className="dash-pipeline">
+              <div className="dash-pipeline-cell">
+                <span>待复核</span>
+                <strong>{reviewStats.pending ?? 0}</strong>
               </div>
-              <Progress percent={Number(reviewStats.passRate || 0)} showInfo={false} strokeColor="#1677ff" />
+              <div className="dash-pipeline-cell">
+                <span>已选中</span>
+                <strong>{reviewStats.selected ?? 0}</strong>
+              </div>
+              <div className="dash-pipeline-cell is-green">
+                <span>已通过</span>
+                <strong>{reviewStats.approved ?? 0}</strong>
+              </div>
+              <div className="dash-pipeline-cell is-red">
+                <span>已淘汰</span>
+                <strong>{reviewStats.rejected ?? 0}</strong>
+              </div>
             </div>
-            <Row gutter={16} style={{ marginTop: 12 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--ink-mute)', fontSize: 12 }}>
+              <span>复核通过率</span>
+              <b style={{ color: 'var(--ink)' }}>{reviewStats.passRate ?? 0}%</b>
+            </div>
+            <Progress percent={Number(reviewStats.passRate || 0)} showInfo={false} strokeColor="#d24a20" />
+            <Row gutter={16} style={{ marginTop: 14 }}>
               <Col span={12}>
-                <Statistic title="累计导入批次" value={pipeline?.batchStats?.totalBatches ?? 0} />
+                <div className="dash-stat" style={{ padding: '12px 0', background: 'transparent' }}>
+                  <span>累计导入批次</span>
+                  <strong>{pipeline?.batchStats?.totalBatches ?? 0}</strong>
+                </div>
               </Col>
               <Col span={12}>
-                <Statistic title="累计导入商机" value={pipeline?.batchStats?.totalImported ?? 0} />
+                <div className="dash-stat" style={{ padding: '12px 0', background: 'transparent' }}>
+                  <span>累计导入商机</span>
+                  <strong>{pipeline?.batchStats?.totalImported ?? 0}</strong>
+                </div>
               </Col>
             </Row>
           </Card>
         </Col>
         <Col xs={24} lg={14}>
-          <Card title="级别分布" size="small" loading={loading}>
+          <Card
+            className="chart-card"
+            title={<SectionTitle kicker="Levels · 04">级别分布</SectionTitle>}
+            size="small"
+            loading={loading}
+          >
             {levelStats.length === 0 ? (
               <Empty description="暂无级别数据" />
             ) : (
-              <ResponsiveContainer width="100%" height={210}>
-                <BarChart data={levelStats} layout="vertical" margin={{ top: 4, right: 24, left: 0, bottom: 4 }}>
-                  <CartesianGrid strokeDasharray="3 3" horizontal={false} />
-                  <XAxis type="number" tick={{ fontSize: 11 }} />
-                  <YAxis type="category" dataKey="level" tick={{ fontSize: 12 }} width={42} />
-                  <ReTooltip formatter={(value: any) => [`${fmtNum(value)} 万元`, '金额']} />
-                  <Bar dataKey="amount" name="金额(万元)" fill="#52c41a" radius={[0, 4, 4, 0]} maxBarSize={26} />
+              <ResponsiveContainer width="100%" height={232}>
+                <BarChart data={levelStats} layout="vertical" margin={{ top: 4, right: 24, left: -10, bottom: 4 }}>
+                  <CartesianGrid strokeDasharray="2 6" horizontal={false} stroke={GRID_STROKE} />
+                  <XAxis type="number" tick={AXIS_TICK} tickLine={false} axisLine={false} />
+                  <YAxis type="category" dataKey="level" tick={{ ...AXIS_TICK, fontSize: 12 }} tickLine={false} axisLine={false} width={48} />
+                  <ReTooltip cursor={{ fill: 'rgba(27,25,20,0.04)' }} content={<ChartTip />} />
+                  <Bar dataKey="amount" name="金额(万元)" fill="#2e6b4f" radius={[0, 8, 8, 0]} maxBarSize={24} />
                 </BarChart>
               </ResponsiveContainer>
             )}
@@ -245,59 +433,101 @@ export default function DashboardPage() {
         </Col>
       </Row>
 
-      <Row gutter={[16, 16]} style={{ marginTop: 16 }}>
+      <Row gutter={[20, 20]} style={{ marginTop: 20 }}>
         <Col xs={24} lg={14}>
-          <Card title="金额 TOP 10 重点商机" size="small" loading={loading}>
-            <Table
-              rowKey="id"
-              size="small"
-              pagination={false}
-              dataSource={top10}
-              columns={[
-                { title: '排名', dataIndex: 'rank', width: 56 },
-                { title: '商机名称', dataIndex: 'name', ellipsis: true },
-                { title: '客户', dataIndex: 'customerName', ellipsis: true, width: 140 },
-                { title: '级别', dataIndex: 'level', width: 84, render: (v: string) => <StatusTag type="level" value={v} /> },
-                { title: '金额(万)', dataIndex: 'amount', width: 100, render: (v: number) => fmtNum(v) },
-                { title: '负责人', dataIndex: 'ownerName', width: 96, ellipsis: true },
-              ]}
-            />
+          <Card
+            className="chart-card"
+            title={<SectionTitle kicker="Top Deals · 05">金额 TOP 10 重点商机</SectionTitle>}
+            size="small"
+            loading={loading}
+          >
+            {top10.length === 0 ? (
+              <Empty description="暂无商机数据" />
+            ) : (
+              <div className="dash-list">
+                {top10.map((item) => (
+                  <div className="dash-rank-item" key={item.id ?? item.rank}>
+                    <span className="dash-rank-no">{String(item.rank ?? '').padStart(2, '0')}</span>
+                    <div className="dash-rank-main">
+                      <strong>{item.name}</strong>
+                      <span>
+                        {item.customerName} · 负责人 {item.ownerName}
+                      </span>
+                    </div>
+                    <StatusTag type="level" value={item.level} />
+                    <span className="dash-rank-amount">
+                      {fmtNum(item.amount)}
+                      <small>万</small>
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
           </Card>
         </Col>
         <Col xs={24} lg={10}>
-          <Card title="更多经营指标" size="small" loading={loading}>
-            <Row gutter={[16, 16]}>
-              <Col span={12}>
-                <Statistic title="赢单数量" value={data.winCount ?? 0} suffix="条" />
-              </Col>
-              <Col span={12}>
-                <Statistic title="赢单金额" value={fmtNum(data.winAmount ?? 0)} suffix="万元" />
-              </Col>
-              <Col span={12}>
-                <Statistic title="输单数量" value={data.loseCount ?? 0} suffix="条" />
-              </Col>
-              <Col span={12}>
-                <Statistic title="输单金额" value={fmtNum(data.loseAmount ?? 0)} suffix="万元" />
-              </Col>
-              <Col span={12}>
-                <Statistic title="待办总数" value={data.todoCount ?? 0} suffix="条" />
-              </Col>
-              <Col span={12}>
-                <Statistic title="平均单商机金额" value={fmtNum(data.avgAmount ?? 0)} suffix="万元" />
-              </Col>
-            </Row>
-            <div style={{ marginTop: 16, color: '#8c8c8c', fontSize: 12 }}>
-              提示：
+          <Card
+            className="chart-card"
+            title={<SectionTitle kicker="Ledger · 06">更多经营指标</SectionTitle>}
+            size="small"
+            loading={loading}
+          >
+            <div className="dash-stats-grid">
+              <div className="dash-stat">
+                <span>赢单数量</span>
+                <strong>
+                  {data.winCount ?? 0}
+                  <small>条</small>
+                </strong>
+              </div>
+              <div className="dash-stat">
+                <span>赢单金额</span>
+                <strong>
+                  {fmtNum(data.winAmount ?? 0)}
+                  <small>万元</small>
+                </strong>
+              </div>
+              <div className="dash-stat">
+                <span>输单数量</span>
+                <strong>
+                  {data.loseCount ?? 0}
+                  <small>条</small>
+                </strong>
+              </div>
+              <div className="dash-stat">
+                <span>输单金额</span>
+                <strong>
+                  {fmtNum(data.loseAmount ?? 0)}
+                  <small>万元</small>
+                </strong>
+              </div>
+              <div className="dash-stat">
+                <span>待办总数</span>
+                <strong>
+                  {data.todoCount ?? 0}
+                  <small>条</small>
+                </strong>
+              </div>
+              <div className="dash-stat">
+                <span>平均单商机金额</span>
+                <strong>
+                  {fmtNum(data.avgAmount ?? 0)}
+                  <small>万元</small>
+                </strong>
+              </div>
+            </div>
+            <div style={{ marginTop: 16, display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+              <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10, letterSpacing: '0.12em', color: 'var(--ink-faint)' }}>
+                STATUS
+              </span>
               {data.todoOverdue > 0 ? (
-                <Tag color="red" style={{ marginLeft: 6 }}>
-                  {data.todoOverdue} 条待办已逾期
-                </Tag>
+                <span className="dash-tag dash-tag-red">{data.todoOverdue} 条待办已逾期</span>
               ) : (
-                <Tag color="green" style={{ marginLeft: 6 }}>
-                  暂无逾期待办
-                </Tag>
+                <span className="dash-tag dash-tag-green">暂无逾期待办</span>
               )}
-              {data.reviewPending > 0 ? <Tag color="orange">{data.reviewPending} 条待复核</Tag> : null}
+              {data.reviewPending > 0 ? (
+                <span className="dash-tag dash-tag-amber">{data.reviewPending} 条待复核</span>
+              ) : null}
             </div>
           </Card>
         </Col>

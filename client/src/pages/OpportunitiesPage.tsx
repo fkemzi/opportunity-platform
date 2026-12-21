@@ -370,10 +370,10 @@ export default function OpportunitiesPage() {
       </div>
       <Space size="large" wrap style={{ marginBottom: 12, color: '#6b7280', fontSize: 13 }}>
         <span>
-          筛选结果预计总金额：<b style={{ color: '#1677ff' }}>{fmtWanFromYuan(stats.totalAmount)}</b>
+          筛选结果预计总金额：<b style={{ color: 'var(--accent)' }}>{fmtWanFromYuan(stats.totalAmount)}</b>
         </span>
         <span>
-          预计总毛利：<b style={{ color: '#52c41a' }}>{fmtWanFromYuan(stats.totalProfit)}</b>
+          预计总毛利：<b style={{ color: 'var(--green)' }}>{fmtWanFromYuan(stats.totalProfit)}</b>
         </span>
         <span>
           S/A 级重点商机：<b>{stats.highLevelCount}</b> 条
