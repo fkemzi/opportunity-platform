@@ -2,6 +2,7 @@
   "name": "opportunity-management-server",
   "version": "v20260902",
   "type": "module",
+  "license": "SEE LICENSE IN LICENSE",
   "scripts": {
     "dev": "node --watch src/app.js",
     "start": "node src/app.js",

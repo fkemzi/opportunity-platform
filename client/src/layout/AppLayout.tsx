@@ -218,6 +218,15 @@ export default function AppLayout() {
             <span className="sidebar-foot-text">
               <strong>系统运行正常</strong>
               <span>OPM · V1.0 · 2026</span>
+              <a
+                className="sidebar-foot-license"
+                href="/LICENSE"
+                target="_blank"
+                rel="noreferrer noopener"
+                title="MIT + NO CLAUDE License (MITNC-1.0)"
+              >
+                MITNC-1.0
+              </a>
             </span>
           ) : null}
         </div>

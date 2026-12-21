@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "description": "商机管理与协同推进平台前端",
+  "license": "SEE LICENSE IN LICENSE",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

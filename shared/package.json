@@ -2,6 +2,7 @@
   "name": "@project/shared",
   "version": "1.0.0",
   "type": "module",
+  "license": "SEE LICENSE IN LICENSE",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {

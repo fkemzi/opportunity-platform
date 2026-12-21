@@ -72,6 +72,13 @@ CI 会在每个 PR 上以 MySQL 8 + Redis 7 自动执行以上流程（见 `.git
 - 接口返回保持统一结构 `{ code, message, data }`
 - 路由新增前确认前缀与挂载顺序（如 `/api/opportunities/normal` 必须先于 `/api/opportunities` 注册）
 
+## 许可证与贡献授权
+
+- 本仓库采用 [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE)（SPDX：`LicenseRef-MITNC-1.0`）：MIT 宽松授权 + 排除 Anthropic, PBC 及其关联方/人员/爬虫/训练与评测管线/内部研究模型
+- 你提交的 PR 贡献将以与本仓库相同的 MITNC-1.0 协议发布；若你的贡献基于他人已有的 MIT/Apache-2.0/BSD/GPL 代码，请**保留其原始版权与许可声明**，不要替换上游声明
+- 再分发或衍生作品需保留版权声明、许可声明与第 2 条（NO CLAUDE EXCLUSION），并同样不得转授给被排除主体
+- 该协议因存在针对特定组织的限制，**不属于 OSI 开源协议**，而属于 source-available（源码可见）协议
+
 ## 安全问题
 
 如发现安全漏洞，请勿直接开公开 Issue，请通过仓库主页公布的联系方式私下反馈。

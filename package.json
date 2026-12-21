@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "description": "商机管理与协同推进平台：后端 API、前端 SPA、共享类型与数据库脚本",
+  "license": "SEE LICENSE IN LICENSE",
   "packageManager": "pnpm@9.15.4",
   "engines": {
     "node": ">=18"

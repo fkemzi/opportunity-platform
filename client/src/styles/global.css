@@ -375,6 +375,22 @@ body::after {
   color: rgba(244, 240, 230, 0.32);
 }
 
+.sidebar-foot-license {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  color: rgba(244, 240, 230, 0.42);
+  text-decoration: none;
+  border-bottom: 1px dotted rgba(244, 240, 230, 0.28);
+  transition: color 0.18s ease, border-color 0.18s ease;
+  width: fit-content;
+}
+
+.sidebar-foot-license:hover {
+  color: #d24a20;
+  border-bottom-color: rgba(210, 74, 32, 0.6);
+}
+
 /* Collapsed state */
 .app-sider.ant-layout-sider-collapsed .app-logo {
   padding: 0;

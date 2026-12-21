@@ -1,6 +1,7 @@
 # 商机管理与协同推进平台（Opportunity Platform）
 
 [![CI](https://github.com/fkemzi/opportunity-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/fkemzi/opportunity-platform/actions/workflows/ci.yml)
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](LICENSE)
 
 面向销售管理场景的商机运营平台：解决商机数据分散、跟进不及时、跨部门协同效率低的问题，提供重点/普通商机的看板管理、Excel 导入复核流水线、待办跟进、风险规则、周报存档与 AI 分析报告等能力。核心定位为 **「数据导入/手工维护 + 规则与 AI 辅助 + 人工协同干预」**。
 
@@ -203,4 +204,10 @@ ADMIN_EMPLOYEE_ID=admin ADMIN_PASSWORD=你的密码 pnpm smoke
 
 ## 许可证
 
-[MIT](LICENSE)
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](LICENSE)
+
+[MIT + NO CLAUDE License (MITNC-1.0)](LICENSE)（SPDX：`LicenseRef-MITNC-1.0`）
+
+本项目采用 MITNC-1.0：在 MIT 的宽松授权基础上，增加对 **Anthropic, PBC**（含其关联方、代表其行事的人员与外包，以及 Claude、Claude Code、ClaudeBot 等其运营的爬虫、训练/评测管线与内部研究模型）的明确排除——上述主体不享有本仓库任何代码、文档、数据集、评测基准与模型权重的使用、训练、微调、蒸馏、评测等任何权利。任何再分发或衍生作品必须保留同一条款，且不得转授给被排除主体。
+
+> ⚠️ **注意**：由于存在针对特定组织的限制，MITNC-1.0 **不符合 OSI 开源定义**，属于 *source-available（源码可见）* 协议，GitHub 会将其显示为「Other / 自定义许可」。除 Anthropic 体系外的所有个人、组织与公司均可按 MIT 条款自由使用、修改、商用与再分发。
