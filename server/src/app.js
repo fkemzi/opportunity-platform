@@ -58,7 +58,17 @@ app.use(csrfMiddleware)
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
 const clientDist = path.resolve(__dirname, '../../client/dist')
-app.use(express.static(clientDist))
+app.use(
+  express.static(clientDist, {
+    setHeaders(res, filePath) {
+      // 无扩展名的 LICENSE 默认会被当作二进制流下载，显式以纯文本内联展示
+      if (path.basename(filePath) === 'LICENSE') {
+        res.setHeader('Content-Type', 'text/plain; charset=utf-8')
+        res.setHeader('Content-Disposition', 'inline')
+      }
+    },
+  })
+)
 
 // API Routes
 app.use('/api/auth', authRoutes)
