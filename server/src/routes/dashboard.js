@@ -9,9 +9,11 @@ import weekOfYear from 'dayjs/plugin/weekOfYear.js'
 import fs from 'fs'
 import path from 'path'
 import { fileURLToPath } from 'url'
+import { inlineEcharts } from '../utils/echartsAsset.js'
 
 dayjs.extend(weekOfYear)
 
+const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const router = express.Router()
 
 // 看板概览 — 聚合所有看板所需数据
@@ -364,19 +366,6 @@ router.get('/market-analysis', authMiddleware, async (req, res) => {
 
     const winRate = (totalKey > 0 ? parseFloat(((wonCount / (wonCount + lostCount || 1)) * 100).toFixed(1)) : 0)
 
-    // 生成 resource-pool-report 完整 HTML（用于 iframe 嵌入展示）
-    let reportHtml = ''
-    try {
-      const __dirname = path.dirname(fileURLToPath(import.meta.url))
-      const templatePath = path.join(__dirname, '..', 'templates', 'resourcePoolReport.html')
-      console.log('[dashboard] 读取模板:', templatePath)
-      const template = fs.readFileSync(templatePath, 'utf-8')
-      reportHtml = template.replace('__DATA_PLACEHOLDER__', JSON.stringify(poolData))
-      console.log('[dashboard] reportHtml 生成成功, 长度:', reportHtml.length)
-    } catch (e) {
-      console.warn('[dashboard] 生成大盘报告 HTML 失败:', e.message, e.stack)
-    }
-
     res.json({
       code: 0,
       data: {
@@ -403,7 +392,6 @@ router.get('/market-analysis', authMiddleware, async (req, res) => {
         stageFlow: poolData.stageFlow,
         newBiz: poolData.newBiz,
         stuckTodo: poolData.stuckTodo,
-        reportHtml,
       },
     })
   } catch (error) {
@@ -421,11 +409,10 @@ router.get('/market-analysis-report', authMiddleware, async (req, res) => {
     const { buildReportData } = await import('../services/reportDataBuilder.js')
     const poolData = await buildReportData()
 
-    const __dirname = path.dirname(fileURLToPath(import.meta.url))
     const templatePath = path.join(__dirname, '..', 'templates', 'resourcePoolReport.html')
-    console.log('[dashboard] 读取报告模板:', templatePath)
     const template = fs.readFileSync(templatePath, 'utf-8')
-    const html = template.replace('__DATA_PLACEHOLDER__', JSON.stringify(poolData))
+    // 内联 ECharts：模板引用 /assets/echarts.min.js，离线打开时该路径不可达
+    const html = inlineEcharts(template.replace('__DATA_PLACEHOLDER__', JSON.stringify(poolData)))
 
     res.setHeader('Content-Type', 'text/html; charset=utf-8')
     res.send(html)

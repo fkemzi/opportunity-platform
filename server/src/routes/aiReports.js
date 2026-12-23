@@ -6,6 +6,7 @@ import { AIReport, Opportunity, ProgressHistory, Comment, User } from '../models
 import { authMiddleware } from '../middlewares/auth.js'
 import { AIRouter } from '../services/aiRouter.js'
 import { buildReportData } from '../services/reportDataBuilder.js'
+import { inlineEcharts } from '../utils/echartsAsset.js'
 import fs from 'fs'
 import path from 'path'
 import { fileURLToPath } from 'url'
@@ -435,7 +436,7 @@ async function generateResourcePoolReportInBackground(report) {
   try {
     const template = fs.readFileSync(templatePath, 'utf-8')
     const data = await buildReportData()
-    const html = template.replace('__DATA_PLACEHOLDER__', JSON.stringify(data))
+    const html = inlineEcharts(template.replace('__DATA_PLACEHOLDER__', JSON.stringify(data)))
 
     await report.update({
       htmlContent: html,
@@ -543,11 +544,7 @@ router.get('/:id/download', authMiddleware, async (req, res) => {
     let html = report.htmlContent || '<p>报告内容为空</p>'
     // 内联 ECharts：报告模板引用绝对路径 /assets/echarts.min.js，
     // 本地用 file:// 打开下载文件时会加载失败导致图表空白，此处内联使其自包含
-    const echartsPath = path.join(__dirname, '..', '..', '..', 'client', 'dist', 'assets', 'echarts.min.js')
-    if (fs.existsSync(echartsPath)) {
-      const echartsJs = fs.readFileSync(echartsPath, 'utf-8').replace(/<\/script>/g, '<\\/script>')
-      html = html.replace('<script src="/assets/echarts.min.js"></script>', `<script>${echartsJs}</script>`)
-    }
+    html = inlineEcharts(html)
 
     res.setHeader('Content-Type', 'text/html; charset=utf-8')
     res.setHeader('Content-Disposition', `attachment; filename="${encodeURIComponent(report.title)}.html"`)

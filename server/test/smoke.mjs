@@ -268,6 +268,13 @@ const tests = async () => {
     productId = c.body?.data?.id || ''
     const u = await http('PUT', `/api/products/${productId}`, { token, body: { name: 'smoke-销售品-改' } })
     await expect(u.status === 200, 'PUT /products/:id -> 200')
+
+    // 关键字筛选（走 Op.or 分支；此前误用 require() 导致 ESM 下 500）
+    const k = await http('GET', '/api/products?keyword=smoke', { token })
+    await expect(k.status === 200, 'GET /products?keyword=... -> 200', `status=${k.status}`)
+    const kRows = k.body?.data?.list || k.body?.data?.rows || []
+    await expect(kRows.length > 0, 'GET /products?keyword=... 命中记录', `rows=${kRows.length}`)
+
     const del = await http('DELETE', `/api/products/${productId}`, { token })
     await expect(del.status === 200, 'DELETE /products/:id -> 200')
   })

@@ -1,5 +1,6 @@
 import express from 'express'
 import { v4 as uuidv4 } from 'uuid'
+import { Op } from 'sequelize'
 import { Product } from '../models/index.js'
 
 const router = express.Router()
@@ -11,9 +12,9 @@ router.get('/', async (req, res) => {
 
     const where = { status: 1 }
     if (keyword) {
-      where[require('sequelize').Op.or] = [
-        { name: { [require('sequelize').Op.like]: `%${keyword}%` } },
-        { sku: { [require('sequelize').Op.like]: `%${keyword}%` } },
+      where[Op.or] = [
+        { name: { [Op.like]: `%${keyword}%` } },
+        { sku: { [Op.like]: `%${keyword}%` } },
       ]
     }
     if (category) where.category = category

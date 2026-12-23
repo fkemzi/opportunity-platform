@@ -2,6 +2,7 @@
 // 实现：构建 DATA → 注入模板 → 返回 HTML
 import { Router } from 'express'
 import { buildReportData } from '../services/reportDataBuilder.js'
+import { inlineEcharts } from '../utils/echartsAsset.js'
 import fs from 'fs'
 import path from 'path'
 import { fileURLToPath } from 'url'
@@ -18,7 +19,8 @@ router.get('/', async (req, res) => {
   try {
     const template = fs.readFileSync(templatePath, 'utf-8')
     const data = await buildReportData()
-    const html = template.replace('__DATA_PLACEHOLDER__', JSON.stringify(data))
+    // 内联 ECharts：模板引用 /assets/echarts.min.js，离线打开时该路径不可达
+    const html = inlineEcharts(template.replace('__DATA_PLACEHOLDER__', JSON.stringify(data)))
     res.setHeader('Content-Type', 'text/html; charset=utf-8')
     res.send(html)
   } catch (err) {

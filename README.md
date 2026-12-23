@@ -55,7 +55,7 @@
 │   │   ├── jobs/               # node-cron 定时任务
 │   │   ├── migrations/         # 手动执行的增量/修复迁移脚本
 │   │   ├── templates/          # 报告 HTML 模板
-│   │   └── utils/              # Cookie/CSRF 工具
+│   │   └── utils/              # Cookie/CSRF 工具、ECharts 资源定位
 │   ├── test/smoke.mjs          # 端到端冒烟测试（零依赖）
 │   ├── .env.example            # 环境变量模板
 │   └── package.json
@@ -68,6 +68,7 @@
 │   │   ├── auth.tsx            # 登录态、RequireAuth / RequireAdmin
 │   │   └── utils.ts            # 格式化与常量映射
 │   ├── vite.config.ts          # 开发代理 /api → 后端，构建输出 dist/
+│   ├── public/assets/          # 随仓库提供的 ECharts 运行库（报告图表用，Apache-2.0）
 │   └── package.json
 ├── shared/                     # @project/shared：前后端共享的类型、枚举、API 路径常量
 │   ├── src/
@@ -212,3 +213,13 @@ ADMIN_EMPLOYEE_ID=admin ADMIN_PASSWORD=你的密码 pnpm smoke
 本项目采用 MITNC-1.0：在 MIT 的宽松授权基础上，增加对 **Anthropic, PBC**（含其关联方、代表其行事的人员与外包，以及 Claude、Claude Code、ClaudeBot 等其运营的爬虫、训练/评测管线与内部研究模型）的明确排除——上述主体不享有本仓库任何代码、文档、数据集、评测基准与模型权重的使用、训练、微调、蒸馏、评测等任何权利。任何再分发或衍生作品必须保留同一条款，且不得转授给被排除主体。
 
 > ⚠️ **注意**：由于存在针对特定组织的限制，MITNC-1.0 **不符合 OSI 开源定义**，属于 *source-available（源码可见）* 协议，GitHub 会将其显示为「Other / 自定义许可」。除 Anthropic 体系外的所有个人、组织与公司均可按 MIT 条款自由使用、修改、商用与再分发。
+
+### 第三方组件
+
+仓库内随附的第三方运行库及其许可：
+
+| 文件 | 来源 | 许可 |
+|---|---|---|
+| `client/public/assets/echarts.min.js` | [Apache ECharts](https://github.com/apache/echarts) v5.5.1 | Apache-2.0（全文见 `client/public/assets/echarts.LICENSE.txt`） |
+
+该文件用于服务端生成的大盘分析报告（`/api/dashboard/market-analysis-report`、`/api/resource-pool-report`）与 AI 报告下载的图表渲染；按 Apache-2.0 要求保留原始许可声明与 NOTICE。

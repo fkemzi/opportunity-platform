@@ -5,8 +5,8 @@
 --   1. 新库直接执行 init.sql 即可（已包含全部商机字段与索引），无需再执行本文件
 --   2. 旧库升级顺序：migrate_add_type_column.sql -> migrate_l1l2.sql
 --   3. 其余追溯字段由应用启动迁移补齐：
---        review_batch_id / review_source_id  （server/src/migrations/002_review_pipeline.js）
 --        risk_reason / promote_reason        （server/src/migrations/fix_deploy.mjs）
+--        review_batch_id / review_source_id  （opportunities 表字段，参见 init.sql）
 --   4. 本脚本按“字段不存在”前提编写，请勿在已升级的库上重复执行
 -- ============================================================
 

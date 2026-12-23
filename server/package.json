@@ -1,6 +1,7 @@
 {
   "name": "opportunity-management-server",
   "version": "v20260902",
+  "private": true,
   "type": "module",
   "license": "SEE LICENSE IN LICENSE",
   "scripts": {

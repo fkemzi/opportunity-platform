@@ -125,9 +125,22 @@ curl http://localhost:3001/api/auth/me -H "Authorization: Bearer <token>"
 | GET | `/api/backup/download/:name` | 下载备份 |
 | DELETE | `/api/backup/:name` | 删除备份 |
 
+## 前端入口覆盖情况
+
+后端接口全部可用，但下列接口当前**前端没有对应页面入口**，仅供 API 直接调用或脚本集成；文档中列出不代表界面里能点到：
+
+| 接口 | 现状 |
+|---|---|
+| `/api/comments` | 商机评论接口，前端未提供评论界面 |
+| `/api/reviews` | 商机评审接口，前端未提供评审界面 |
+| `/api/key-todos` | 重点商机待办，前端待办页走 `/api/todos` |
+| `/api/backup/*` | 备份运维接口，前端未提供管理界面 |
+| `/api/exports` | 后台导出任务接口，前端当前使用 `/api/opportunities/export` 同步导出 |
+| `/api/resource-pool-report` | 与 `/api/dashboard/market-analysis-report` 同源模板，后者为前端实际使用的入口 |
+
 ## 冒烟测试
 
-`server/test/smoke.mjs` 覆盖了健康检查、登录/鉴权、商机/销售品/待办 CRUD、看板统计、升级日志、风险扫描、搜索路由与导出等主链路，可作为接口联调的参考客户端：
+`server/test/smoke.mjs` 覆盖了健康检查、登录/鉴权、商机/销售品/待办 CRUD（含销售品关键字筛选）、看板统计、升级日志、风险扫描、搜索路由与导出等主链路，可作为接口联调的参考客户端：
 
 ```bash
 ADMIN_EMPLOYEE_ID=admin ADMIN_PASSWORD=Demo@1234 BASE_URL=http://localhost:3001 node server/test/smoke.mjs
