@@ -222,3 +222,19 @@ export interface ImportBatch {
   createdAt?: string
   [key: string]: any
 }
+
+/** 顶栏全局搜索结果项（接口返回 _type / _label / _sub / _route） */
+export interface GlobalSearchItem {
+  id?: string
+  _type: 'opportunity' | 'review' | 'batch'
+  _label: string
+  _sub?: string
+  _route: string
+  [key: string]: any
+}
+
+export interface GlobalSearchResult {
+  opportunities: GlobalSearchItem[]
+  reviews: GlobalSearchItem[]
+  batches: GlobalSearchItem[]
+}

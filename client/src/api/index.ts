@@ -3,6 +3,7 @@ import type {
   AIReport,
   AISetting,
   CustomField,
+  GlobalSearchResult,
   ImportBatch,
   KeyRule,
   OperationLog,
@@ -164,6 +165,10 @@ export const http = {
 // ============================================================
 // 鉴权与个人设置
 // ============================================================
+export const searchApi = {
+  search: (q: string) => http.get<GlobalSearchResult>('/api/search', { q }),
+}
+
 export const authApi = {
   login: (data: { employeeId: string; password: string }) =>
     http.post<{ token: string; user: UserInfo }>('/api/auth/login', data),

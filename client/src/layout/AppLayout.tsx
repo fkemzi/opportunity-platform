@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Avatar, Dropdown, Input, Layout } from 'antd'
+import { Avatar, Dropdown, Layout } from 'antd'
 import type { InputRef, MenuProps } from 'antd'
 import {
   AlertOutlined,
@@ -18,7 +18,6 @@ import {
   ProjectOutlined,
   ProfileOutlined,
   RobotOutlined,
-  SearchOutlined,
   SettingOutlined,
   TeamOutlined,
   UserOutlined,
@@ -26,6 +25,7 @@ import {
 import dayjs from 'dayjs'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth'
+import HeaderSearch from './HeaderSearch'
 
 const { Header, Sider, Content } = Layout
 
@@ -84,7 +84,6 @@ const NAV_GROUPS: NavGroup[] = [
 
 export default function AppLayout() {
   const [collapsed, setCollapsed] = useState(false)
-  const [searchValue, setSearchValue] = useState('')
   const searchRef = useRef<InputRef>(null)
   const navigate = useNavigate()
   const location = useLocation()
@@ -251,20 +250,7 @@ export default function AppLayout() {
           </div>
           <div className="app-header-spacer" />
           <div className="app-header-date">{dayjs().format('YYYY.MM.DD · ddd')}</div>
-          <div className="header-search">
-            <Input
-              ref={searchRef}
-              allowClear
-              prefix={<SearchOutlined style={{ color: '#9a9283' }} />}
-              placeholder="搜索商机，回车直达  ⌘K"
-              value={searchValue}
-              onChange={(e) => setSearchValue(e.target.value)}
-              onPressEnter={() => {
-                const keyword = searchValue.trim()
-                navigate(keyword ? `/opportunities?keyword=${encodeURIComponent(keyword)}` : '/opportunities')
-              }}
-            />
-          </div>
+          <HeaderSearch inputRef={searchRef} />
           <Dropdown menu={{ items: userMenuItems }} placement="bottomRight" trigger={['click']}>
             <button type="button" className="user-chip">
               <Avatar size={30}>{user?.name?.slice(0, 1) || 'U'}</Avatar>
